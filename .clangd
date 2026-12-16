@@ -1,0 +1,4 @@
+CompileFlags:
+ CompilationDatabase: .
+ # __STDC_LIMIT/CONSTANT_MACROS — avr-libc 2.0 прячет *_MAX в C++ (EncButton).
+ Add: [--target=avr, -D__STDC_LIMIT_MACROS, -D__STDC_CONSTANT_MACROS]
