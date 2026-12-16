@@ -260,7 +260,7 @@ void drawSensors() {
     if (hrs != prevState.hours || mins != prevState.minutes) {
         if (mode0scr != MainDisplayMode::Time) {
             LCD::setCursor(LCD_PLOT_COLUMN, 3);
-            if (hrs / 10 == 0) LCD::print(" ");
+            if (hrs / 10 == 0) LCD::print("0");
             LCD::printInt(hrs);
             LCD::print(":");
             if (mins / 10 == 0) LCD::print("0");
@@ -708,8 +708,7 @@ static void drawPlot(int pos, int row, int width, int height, int min_val, int m
 
 static void drawClock(int hours, int minutes, int x, int y) {
     if (hours > 23 || minutes > 59) return;
-    if (hours / 10 == 0) drawDig(10, x, y);
-    else drawDig(hours / 10, x, y);
+    drawDig(hours / 10, x, y);
     drawDig(hours % 10, x + 4, y);
     drawDig(minutes / 10, x + 8, y);
     drawDig(minutes % 10, x + 12, y);
