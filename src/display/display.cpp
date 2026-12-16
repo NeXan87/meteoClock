@@ -69,45 +69,29 @@ static uint8_t KU[8] = {0b00000, 0b00000, 0b00000, 0b00001, 0b00010, 0b00100, 0b
 static uint8_t KD[8] = {0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b00000, 0b00000, 0b00000};  // для нижней части %
 // конец дополнительной графики
 
-// Таймеры для обновления яркости
-static unsigned long brightTimer = 2000;
-static unsigned long brightTimerD = 0;
-
 // Текущее значение яркости LCD (0..10, 11 - авто)
 static uint8_t LCD_BRIGHT = 11;
 
 // Автоматическая/ручная настройка яркости подсветки
-static void checkBrightness() {
-    int photoValue = analogRead(PHOTO);
-    static bool isDark = false;
+static void applyBrightness() {
+  int brightness = LCD_BRIGHT_MIN;
+  if (LCD_BRIGHT == 11) {
+    brightness = LEDController::isDark() ? LCD_BRIGHT_MIN : LCD_BRIGHT_MAX;
+  } else {
+    brightness = static_cast<int>(LCD_BRIGHT * LCD_BRIGHT * 2.5);
+  }
 
-    if (isDark) {
-        if (photoValue > BRIGHT_THRESHOLD + BRIGHT_HYSTERESYS) {
-            isDark = false;
-        }
-    } else {
-        if (photoValue < BRIGHT_THRESHOLD - BRIGHT_HYSTERESYS) {
-            isDark = true;
-        }
-    }
-
-    if (LCD_BRIGHT == 11) {
-        if (isDark) {
-            analogWrite(BACKLIGHT, LCD_BRIGHT_MIN);
-        } else {
-            analogWrite(BACKLIGHT, LCD_BRIGHT_MAX);
-        }
-    } else {
-        analogWrite(BACKLIGHT, static_cast<int>(LCD_BRIGHT * LCD_BRIGHT * 2.5));
-    }
+  static int previousBrightness = 0;
+  static bool hasAppliedBrightness = false;
+  if (!hasAppliedBrightness || brightness != previousBrightness) {
+    analogWrite(BACKLIGHT, brightness);
+    previousBrightness = brightness;
+    hasAppliedBrightness = true;
+  }
 }
 
 void tick() {
-    unsigned long now = millis();
-    if (now - brightTimerD >= brightTimer) {
-        brightTimerD = now;
-        checkBrightness();
-    }
+  applyBrightness();
 }
 
 void resetState() {

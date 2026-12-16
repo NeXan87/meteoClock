@@ -20,7 +20,7 @@ static unsigned long lastBlink = 0;
 static UI::AlertStatus alertStatus = UI::AlertStatus::Normal;
 
 // для автояркости с гистерезисом
-static bool isDark = false;
+static bool s_isDark = false;
 static unsigned long brightTimer = 0;
 
 // для ручного установки цвета
@@ -34,46 +34,46 @@ static uint8_t manualB = 0;
  * Вызывается каждые 2 секунды
  */
 static void checkBrightness() {
-    int photoValue = analogRead(PHOTO);
+  int photoValue = analogRead(PHOTO);
 
-    // гистерезис как в оригинале
-    if (isDark) {
-        // Сейчас темно → переключаемся в "светло", только если сигнал УВЕРЕННО выше порога
-        if (photoValue > BRIGHT_THRESHOLD + BRIGHT_HYSTERESYS) {
-            isDark = false;
-        }
+  // гистерезис как в оригинале
+  if (s_isDark) {
+    // Сейчас темно → переключаемся в "светло", только если сигнал УВЕРЕННО выше порога
+    if (photoValue > BRIGHT_THRESHOLD + BRIGHT_HYSTERESYS) {
+      s_isDark = false;
+    }
+  } else {
+    // Сейчас светло → переключаемся в "темно", только если сигнал УВЕРЕННО ниже порога
+    if (photoValue < BRIGHT_THRESHOLD - BRIGHT_HYSTERESYS) {
+      s_isDark = true;
+    }
+  }
+
+  if (isAutoBrightness) {
+    if (s_isDark) {
+#if (LED_MODE == 0)
+      ledOn = LED_BRIGHT_MIN;
+#else
+      ledOn = 255 - LED_BRIGHT_MIN;
+#endif
     } else {
-        // Сейчас светло → переключаемся в "темно", только если сигнал УВЕРЕННО ниже порога
-        if (photoValue < BRIGHT_THRESHOLD - BRIGHT_HYSTERESYS) {
-            isDark = true;
-        }
-    }
-
-    if (isAutoBrightness) {
-        if (isDark) {
 #if (LED_MODE == 0)
-            ledOn = LED_BRIGHT_MIN;
+      ledOn = LED_BRIGHT_MAX;
 #else
-            ledOn = 255 - LED_BRIGHT_MIN;
+      ledOn = 255 - LED_BRIGHT_MAX;
 #endif
-        } else {
-#if (LED_MODE == 0)
-            ledOn = LED_BRIGHT_MAX;
-#else
-            ledOn = 255 - LED_BRIGHT_MAX;
-#endif
-        }
     }
-    // если не авто - ledOn уже установлен в setBrightness()
+  }
+  // если не авто - ledOn уже установлен в setBrightness()
 
-    if (DEBUG) {
-        Serial.print("photo=");
-        Serial.print(photoValue);
-        Serial.print(" isDark=");
-        Serial.print(isDark);
-        Serial.print(" ledOn=");
-        Serial.println(ledOn);
-    }
+  if (DEBUG) {
+    Serial.print("photo=");
+    Serial.print(photoValue);
+    Serial.print(" isDark=");
+    Serial.print(s_isDark);
+    Serial.print(" ledOn=");
+    Serial.println(ledOn);
+  }
 }
 
 /**
@@ -185,6 +185,10 @@ void setBrightness(uint8_t b) {
 
 uint8_t getBrightness() {
     return isAutoBrightness ? 11 : brightness;
+}
+
+bool isDark() {
+  return s_isDark;
 }
 
 UI::LEDBindMode getMode() {

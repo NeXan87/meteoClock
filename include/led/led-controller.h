@@ -30,6 +30,9 @@ void setBrightness(uint8_t b);
  */
 uint8_t getBrightness();
 
+/// Возвращает true, когда по фоторезистору определено состояние темноты.
+bool isDark();
+
 /**
  * Получить текущий режим привязки
  * @return Режим привязки

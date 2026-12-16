@@ -41,7 +41,6 @@ void setup() {
 void loop() {
     unsigned long now = millis();
 
-    Display::tick();
     // тик часов — не чаще, чем раз в CLOCK_TICK_INTERVAL_MS
     if (now - clockTimer >= CLOCK_TICK_INTERVAL_MS) {
         clockTimer = now;
@@ -51,6 +50,7 @@ void loop() {
     UI::tick();
     TimeSet::updateTimeSet();
     LEDController::update();
+    Display::tick();
 
     if (now - sensorsTimer >= SENS_TIME) {
         sensorsTimer = now;
