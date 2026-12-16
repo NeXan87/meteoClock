@@ -11,6 +11,7 @@
 #include "drivers/rtc.h"
 #include "led/led-controller.h"
 #include "plot/plot.h"
+#include "ui/time_set/time_set.h"
 #include "ui/ui.h"
 
 // таймеры
@@ -48,6 +49,7 @@ void loop() {
     }
     Button::tick();
     UI::tick();
+    TimeSet::updateTimeSet();
     LEDController::update();
 
     if (now - sensorsTimer >= SENS_TIME) {

@@ -1,9 +1,22 @@
 #pragma once
 
+#include <stdint.h>
+
 namespace Button {
+
+enum class Event : uint8_t {
+  NONE,    ///< No event.
+  SINGLE,  ///< One short click.
+  DOUBLE,  ///< Two clicks.
+  TRIPLE,  ///< Three clicks.
+  HOLD     ///< Long press.
+};
 
 /// Опрос кнопки и обновление состояния debounce и событий. Вызывать регулярно.
 void tick();
+
+/// Возвращает следующее распознанное событие кнопки и помечает его обработанным.
+Event getEvent();
 
 /// Возвращает true один раз после распознавания одиночного клика.
 bool isSingle();

@@ -6,9 +6,11 @@
 #include "config.h"
 #include "display/display.h"
 #include "drivers/button.h"
+#include "drivers/rtc.h"
 #include "led/led-controller.h"
 #include "plot/plot.h"
 #include "ui/enums.h"
+#include "ui/time_set/time_set.h"
 
 namespace UI {
 
@@ -16,6 +18,7 @@ static Mode mode = Mode::Clock;
 static uint8_t podMode = 1;
 static MainDisplayMode mainDisplayMode = MainDisplayMode::Time;
 static bool isBigDigitsEnabled = false;
+static bool timeSetBlinkState = false;
 
 // маски отображения и масштабирования
 static int MAX_ONDATA = DEFAULT_MAX_ONDATA;
@@ -53,9 +56,37 @@ void init() {
 }
 
 void tick() {
-  Button::tick();
+  const Button::Event event = Button::getEvent();
+
+  if (mode == Mode::TimeSet) {
+    if (!TimeSet::isTimeSetActive()) {
+      mode = Mode::Clock;
+      Display::clear();
+      Display::resetState();
+      Display::drawSensors();
+      return;
+    }
+
+    TimeSet::handleTimeSetEvent(event);
+    if (!TimeSet::isTimeSetActive()) {
+      mode = Mode::Clock;
+      Display::clear();
+      Display::resetState();
+      Display::drawSensors();
+      return;
+    }
+
+    const bool blinkOn = RTC::isDotOn();
+    if (event != Button::Event::NONE || blinkOn != timeSetBlinkState) {
+      const TimeSet::TimeSetValues values = TimeSet::getTimeSetValues();
+      Display::drawTimeDate(values, TimeSet::getTimeSetField(), blinkOn);
+      timeSetBlinkState = blinkOn;
+    }
+    return;
+  }
+
   bool isChanged = false;
-  if (Button::isSingle()) {
+  if (event == Button::Event::SINGLE) {
     if (mode >= Mode::LED_Mode) {
       podMode++;
       switch (mode) {
@@ -103,7 +134,7 @@ void tick() {
       isChanged = true;
     }
   }
-  if (Button::isDouble()) {
+  if (event == Button::Event::DOUBLE) {
     if (mode > Mode::Clock && mode <= Mode::Sensor8) {
       MAX_ONDATA ^= (1 << (static_cast<uint8_t>(mode) - 1));
     } else if (mode == Mode::Clock) {
@@ -121,12 +152,12 @@ void tick() {
     }
     isChanged = true;
   }
-  if (Button::isTriple() && mode == Mode::Clock) {
+  if (event == Button::Event::TRIPLE && mode == Mode::Clock) {
     mode = Mode::Menu;
     podMode = 3;
     isChanged = true;
   }
-  if (Button::isHolded()) {
+  if (event == Button::Event::HOLD) {
     switch (static_cast<Mode>(mode)) {
     case Mode::Clock:
       isBigDigitsEnabled = !isBigDigitsEnabled;
@@ -147,7 +178,11 @@ void tick() {
       podMode = 1;
       break;
     case Mode::Menu:
-      if (podMode == 2 || podMode == 1) {
+      if (podMode == TIME_SET_MENU_PODMODE) {
+        TimeSet::startTimeSet();
+        mode = Mode::TimeSet;
+        timeSetBlinkState = false;
+      } else if (podMode == 2 || podMode == 1) {
         mode = Mode::Clock;
       }
       if (podMode >= 3 && podMode <= 5) {
@@ -185,6 +220,11 @@ void tick() {
       Display::clear();
       Display::resetState();  // сбросить состояние для полной перерисовки
       Display::drawSensors();
+    } else if (mode == Mode::TimeSet) {
+      Display::clear();
+      const TimeSet::TimeSetValues values = TimeSet::getTimeSetValues();
+      timeSetBlinkState = RTC::isDotOn();
+      Display::drawTimeDate(values, TimeSet::getTimeSetField(), timeSetBlinkState);
     } else if (mode <= Mode::Sensor8) {
       Plot::tick();
       Display::redrawPlot(static_cast<uint8_t>(mode));

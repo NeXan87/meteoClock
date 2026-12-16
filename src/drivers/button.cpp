@@ -56,6 +56,29 @@ void tick() {
   }
 }
 
+Event getEvent() {
+  if (s_holdEventPending) {
+    s_holdEventPending = false;
+    return Event::HOLD;
+  }
+
+  if (!s_clickEventPending) {
+    return Event::NONE;
+  }
+
+  s_clickEventPending = false;
+  switch (s_lastClickCount) {
+  case BUTTON_CLICK_COUNT_SINGLE:
+    return Event::SINGLE;
+  case BUTTON_CLICK_COUNT_DOUBLE:
+    return Event::DOUBLE;
+  case BUTTON_CLICK_COUNT_TRIPLE:
+    return Event::TRIPLE;
+  default:
+    return Event::NONE;
+  }
+}
+
 bool isSingle() {
   if (s_clickEventPending && s_lastClickCount == BUTTON_CLICK_COUNT_SINGLE) {
     s_clickEventPending = false;

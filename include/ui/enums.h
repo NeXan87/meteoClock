@@ -18,6 +18,7 @@ enum class Mode : uint8_t {
     Sensor7 = 7,
     Sensor8 = 8,
     // сервисные режимы (240+)
+    TimeSet = 251,     // настройка времени и даты
     LED_Mode = 252,    // выбор режима LED
     LED_Bright = 253,  // яркость LED (presets)
     LED_Manual = 254,  // ручной режим LED

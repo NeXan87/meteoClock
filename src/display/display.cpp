@@ -383,6 +383,9 @@ void drawMenu(uint8_t mode, uint8_t podMode, int visOnData) {
                 // РЕЖ.ИНДИКАТОРА
                 drawIndicatorMode();
                 break;
+            case TIME_SET_MENU_PODMODE:
+                LCD::print("VREMYA / DATA");
+                break;
         }
 
         if (podMode >= 6 && podMode <= 17) {
@@ -528,6 +531,56 @@ void drawMenu(uint8_t mode, uint8_t podMode, int visOnData) {
             LCD::printf("%u%%", ledBright * 10);
         }
     }
+}
+
+static void printTwoDigits(uint8_t value) {
+    if (value < 10U) LCD::print("0");
+    LCD::printInt(value);
+}
+
+void drawTimeDate(const TimeSet::TimeSetValues& values, TimeSet::TimeSetField field, bool blinkOn) {
+    LCD::setCursor(0, 0);
+    LCD::print("NASTROYKA VREMENI   ");
+
+    LCD::setCursor(0, 1);
+    LCD::print("VREMYA: ");
+    if (field == TimeSet::TimeSetField::HOURS && !blinkOn) {
+        LCD::print("  ");
+    } else {
+        printTwoDigits(values.hours);
+    }
+    LCD::print(":");
+    if (field == TimeSet::TimeSetField::MINUTES && !blinkOn) {
+        LCD::print("  ");
+    } else {
+        printTwoDigits(values.minutes);
+    }
+    LCD::print("       ");
+
+    LCD::setCursor(0, 2);
+    LCD::print("DATA: ");
+    if (field == TimeSet::TimeSetField::DAY && !blinkOn) {
+        LCD::print("  ");
+    } else {
+        printTwoDigits(values.date.day);
+    }
+    LCD::print(".");
+    if (field == TimeSet::TimeSetField::MONTH && !blinkOn) {
+        LCD::print("  ");
+    } else {
+        printTwoDigits(values.date.month);
+    }
+    LCD::print(".");
+    if (field == TimeSet::TimeSetField::YEAR && !blinkOn) {
+        LCD::print("    ");
+    } else {
+        LCD::printInt(values.date.year / 100U);
+        printTwoDigits(static_cast<uint8_t>(values.date.year % 100U));
+    }
+    LCD::print("    ");
+
+    LCD::setCursor(0, 3);
+    LCD::print("1:+ 2:- HOLD:NEXT  ");
 }
 
 // вспомогательные функции, перенесённые из оригинального скетча

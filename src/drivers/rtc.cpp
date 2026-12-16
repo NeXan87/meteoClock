@@ -61,6 +61,19 @@ int getSeconds() {
   return secs;
 }
 
+CalendarDate getDate() {
+  const DateTime current = rtc.now();
+  return {current.day(), current.month(), current.year()};
+}
+
+void setDateTime(uint8_t hours, uint8_t minutes, uint8_t seconds, const CalendarDate& date) {
+  rtc.adjust(DateTime(date.year, date.month, date.day, hours, minutes, seconds));
+  now = rtc.now();
+  hrs = now.hour();
+  mins = now.minute();
+  secs = now.second();
+}
+
 bool isDotOn() {
   return isDotOnFlag;
 }

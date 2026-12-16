@@ -172,4 +172,8 @@
 
 // ================= MENU =================
 
-#define MENU_PODMODE_MAX 13  // максимальное значение podMode для меню
+#define MENU_PODMODE_MAX      18       // максимальное значение podMode для меню
+#define TIME_SET_MENU_PODMODE 18       // пункт настройки времени и даты
+#define TIME_SET_TIMEOUT_MS   15000UL  // выход без сохранения при бездействии
+#define TIME_SET_YEAR_MIN     2000     // первый доступный год
+#define TIME_SET_YEAR_MAX     2099     // последний доступный год
