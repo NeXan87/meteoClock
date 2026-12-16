@@ -188,7 +188,8 @@ void drawSensors() {
                 if (mode0scr == MainDisplayMode::CO2) LCD::setCursor(LCD_PLOT_COLUMN, 2);
                 if (mode0scr != MainDisplayMode::CO2) LCD::setCursor(LCD_PLOT_COLUMN, 0);
             }
-            LCD::printf("%4u%", (int)round(dispTemp));
+            int roundedTemp = static_cast<int>(dispTemp >= 0.0F ? dispTemp + 0.5F : dispTemp - 0.5F);
+            LCD::printf("%4u%", roundedTemp);
             LCD::write(239);
         } else {
             drawTemp(dispTemp, 0, 0);

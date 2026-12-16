@@ -1,6 +1,7 @@
 #include "drivers/button.h"
 
 #include <Arduino.h>
+#include "config.h"
 
 namespace Button {
 

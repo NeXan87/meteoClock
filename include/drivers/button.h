@@ -1,7 +1,5 @@
 #pragma once
 
-#include "config.h"
-
 namespace Button {
 
 /// Опрос кнопки и обновление состояния debounce и событий. Вызывать регулярно.
