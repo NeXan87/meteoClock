@@ -384,7 +384,11 @@ void drawMenu(uint8_t mode, uint8_t podMode, int visOnData) {
                 drawIndicatorMode();
                 break;
             case TIME_SET_MENU_PODMODE:
-                LCD::print("VREMYA / DATA");
+                LCD::print("BPEM");
+                LCD::write(RUS.YA);
+                LCD::print(" / ");
+                LCD::write(RUS.D);
+                LCD::print("ATA");
                 break;
         }
 
@@ -540,10 +544,16 @@ static void printTwoDigits(uint8_t value) {
 
 void drawTimeDate(const TimeSet::TimeSetValues& values, TimeSet::TimeSetField field, bool blinkOn) {
     LCD::setCursor(0, 0);
-    LCD::print("NASTROYKA VREMENI   ");
+    LCD::print("HACTPO");
+    LCD::write(RUS.J);
+    LCD::print("KA BPEMEH");
+    LCD::write(RUS.I);
+    LCD::print("   ");
 
     LCD::setCursor(0, 1);
-    LCD::print("VREMYA: ");
+    LCD::print("BPEM");
+    LCD::write(RUS.YA);
+    LCD::print(": ");
     if (field == TimeSet::TimeSetField::HOURS && !blinkOn) {
         LCD::print("  ");
     } else {
@@ -555,10 +565,11 @@ void drawTimeDate(const TimeSet::TimeSetValues& values, TimeSet::TimeSetField fi
     } else {
         printTwoDigits(values.minutes);
     }
-    LCD::print("       ");
+    LCD::print("        ");
 
     LCD::setCursor(0, 2);
-    LCD::print("DATA: ");
+    LCD::write(RUS.D);
+    LCD::print("ATA: ");
     if (field == TimeSet::TimeSetField::DAY && !blinkOn) {
         LCD::print("  ");
     } else {
@@ -580,7 +591,15 @@ void drawTimeDate(const TimeSet::TimeSetValues& values, TimeSet::TimeSetField fi
     LCD::print("    ");
 
     LCD::setCursor(0, 3);
-    LCD::print("1:+ 2:- HOLD:NEXT  ");
+    LCD::print("1:+ 2:- U");
+    LCD::write(RUS.D);
+    LCD::print("EP");
+    LCD::write(RUS.ZH);
+    LCD::print(":");
+    LCD::write(RUS.D);
+    LCD::print("A");
+    LCD::write(RUS.L);
+    LCD::print("EE ");
 }
 
 // вспомогательные функции, перенесённые из оригинального скетча
