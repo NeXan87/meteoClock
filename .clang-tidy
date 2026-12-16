@@ -67,4 +67,4 @@ Checks: >
 # для embedded API — bugprone-easily-swappable-parameters отключён.
 
 WarningsAsErrors: ""
-HeaderFilterRegex: ".*"
+HeaderFilterRegex: '.*[\\/](src|include)[\\/].*'
