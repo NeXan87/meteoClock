@@ -89,6 +89,10 @@
 #define LED_B 5    // PWM-пин канала синего
 #define BTN_PIN 4  // пин кнопки
 
+// Параметры кнопки
+#define BUTTON_DEBOUNCE_MS 60   // время антидребезга
+#define BUTTON_TIMEOUT_MS  500  // удержание и интервал распознавания серии кликов
+
 // Разметка EEPROM
 #define EEPROM_MAGIC_ADDR 0         // адрес ячейки с магическим маркером настроек
 #define EEPROM_MAGIC_VALUE 122      // значение-маркер, подтверждающее сохранённые настройки
