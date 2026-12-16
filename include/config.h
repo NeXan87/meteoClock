@@ -11,13 +11,14 @@
 
 // ================= BUTTON =================
 
-#define BTN_PIN                   4    // пин кнопки
-#define BUTTON_DEBOUNCE_MS        60   // время антидребезга
-#define BUTTON_TIMEOUT_MS         500  // удержание и интервал распознавания серии кликов
-#define BUTTON_CLICK_COUNT_NONE   0    // нет зарегистрированных кликов
-#define BUTTON_CLICK_COUNT_SINGLE 1    // один клик
-#define BUTTON_CLICK_COUNT_DOUBLE 2    // два клика
-#define BUTTON_CLICK_COUNT_TRIPLE 3    // три клика
+#define BTN_PIN                          4    // пин кнопки
+#define BUTTON_DEBOUNCE_MS               20   // фильтр сигнала тач-модуля
+#define BUTTON_TIMEOUT_MS                500  // порог распознавания длительного нажатия
+#define BUTTON_CLICK_SEQUENCE_TIMEOUT_MS 800  // ожидание следующего клика в серии
+#define BUTTON_CLICK_COUNT_NONE          0    // нет зарегистрированных кликов
+#define BUTTON_CLICK_COUNT_SINGLE        1    // один клик
+#define BUTTON_CLICK_COUNT_DOUBLE        2    // два клика
+#define BUTTON_CLICK_COUNT_TRIPLE        3    // три клика
 
 // ================= LIGHT SENSOR =================
 

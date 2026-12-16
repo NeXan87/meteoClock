@@ -6,50 +6,56 @@
 namespace Button {
 
 static bool s_initialized = false;
-static bool s_isDebouncing = false;
+static bool s_idleLevel = false;
+static bool s_rawPressed = false;
 static bool s_isPressed = false;
 static bool s_isHoldTriggered = false;
 static bool s_clickEventPending = false;
 static bool s_holdEventPending = false;
 static uint8_t s_clickCount = BUTTON_CLICK_COUNT_NONE;
 static uint8_t s_lastClickCount = BUTTON_CLICK_COUNT_NONE;
-static unsigned long s_buttonTimer = 0;
+static unsigned long s_rawStateTimer = 0;
+static unsigned long s_pressTimer = 0;
+static unsigned long s_clickTimer = 0;
 
 void tick() {
   if (!s_initialized) {
     pinMode(BTN_PIN, INPUT);
+    s_idleLevel = digitalRead(BTN_PIN) == HIGH;
     s_initialized = true;
   }
 
   const unsigned long now = millis();
-  const bool isPressed = digitalRead(BTN_PIN) == HIGH;
+  const bool isPressed = (digitalRead(BTN_PIN) == HIGH) != s_idleLevel;
 
-  if (isPressed && !s_isPressed) {
-    if (!s_isDebouncing) {
-      s_isDebouncing = true;
-      s_buttonTimer = now;
-    } else if (now - s_buttonTimer >= BUTTON_DEBOUNCE_MS) {
-      s_isPressed = true;
-      ++s_clickCount;
+  if (isPressed != s_rawPressed) {
+    s_rawPressed = isPressed;
+    s_rawStateTimer = now;
+  }
+
+  if (s_rawPressed != s_isPressed && now - s_rawStateTimer >= BUTTON_DEBOUNCE_MS) {
+    s_isPressed = s_rawPressed;
+    if (s_isPressed) {
+      s_pressTimer = s_rawStateTimer;
+      if (s_clickCount < BUTTON_CLICK_COUNT_TRIPLE) {
+        ++s_clickCount;
+      }
+    } else {
+      s_isHoldTriggered = false;
+      s_clickTimer = now;
     }
-  } else {
-    s_isDebouncing = false;
   }
 
-  if (!isPressed && s_isPressed) {
-    s_isPressed = false;
-    s_isHoldTriggered = false;
-    s_buttonTimer = now;
-  }
-
-  if (s_isPressed && isPressed && !s_isHoldTriggered && now - s_buttonTimer >= BUTTON_TIMEOUT_MS) {
+  if (s_isPressed && s_rawPressed && !s_isHoldTriggered && now - s_pressTimer >= BUTTON_TIMEOUT_MS) {
     s_isHoldTriggered = true;
     s_clickCount = BUTTON_CLICK_COUNT_NONE;
+    s_clickEventPending = false;
     s_holdEventPending = true;
-    s_buttonTimer = now;
   }
 
-  if (now - s_buttonTimer >= BUTTON_TIMEOUT_MS && s_clickCount != BUTTON_CLICK_COUNT_NONE) {
+  // Не завершаем серию, пока не закончилась фильтрация нового фронта.
+  if (!s_rawPressed && !s_isPressed && s_clickCount != BUTTON_CLICK_COUNT_NONE &&
+      now - s_clickTimer >= BUTTON_CLICK_SEQUENCE_TIMEOUT_MS) {
     s_lastClickCount = s_clickCount;
     s_clickCount = BUTTON_CLICK_COUNT_NONE;
     s_clickEventPending = true;

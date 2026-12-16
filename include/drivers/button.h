@@ -27,7 +27,7 @@ bool isDouble();
 /// Возвращает true один раз после распознавания тройного клика.
 bool isTriple();
 
-/// Возвращает true один раз, когда кнопка удерживалась дольше BUTTON_TIMEOUT_MS.
+/// Возвращает true один раз, когда удержание превысило BUTTON_TIMEOUT_MS.
 bool isHolded();
 
 }  // namespace Button
