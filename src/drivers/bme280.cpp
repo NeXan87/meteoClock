@@ -3,22 +3,11 @@
 #include <Arduino.h>
 #include <Wire.h>
 
+#include "config.h"
+
 namespace BME280 {
 
 namespace {
-
-constexpr uint8_t BME280_I2C_ADDRESS = 0x76;
-constexpr uint8_t BME280_CHIP_ID = 0x60;
-
-constexpr uint8_t REG_CALIB_T_P = 0x88;
-constexpr uint8_t REG_CHIP_ID = 0xD0;
-constexpr uint8_t REG_RESET = 0xE0;
-constexpr uint8_t REG_CALIB_H2 = 0xE1;
-constexpr uint8_t REG_CTRL_HUM = 0xF2;
-constexpr uint8_t REG_STATUS = 0xF3;
-constexpr uint8_t REG_CTRL_MEAS = 0xF4;
-constexpr uint8_t REG_CONFIG = 0xF5;
-constexpr uint8_t REG_DATA = 0xF7;
 
 struct Calibration {
   uint16_t digT1;
@@ -47,7 +36,7 @@ float s_temp = 0.0F;
 float s_hum = 0.0F;
 float s_pres = 0.0F;
 int s_rain = 0;
-bool s_initialized = false;
+bool s_isInit = false;
 
 uint16_t readUint16LE(const uint8_t* data) {
   return static_cast<uint16_t>(data[0]) | (static_cast<uint16_t>(data[1]) << 8);
@@ -67,11 +56,11 @@ int16_t signExtend12(uint16_t value) {
 bool readRegisters(uint8_t reg, uint8_t* data, uint8_t length) {
   Wire.beginTransmission(BME280_I2C_ADDRESS);
   Wire.write(reg);
-  if (Wire.endTransmission(0) != 0) {
+  if (Wire.endTransmission(0U) != 0) {
     return false;
   }
 
-  if (Wire.requestFrom(BME280_I2C_ADDRESS, length) != length) {
+  if (Wire.requestFrom(static_cast<uint8_t>(BME280_I2C_ADDRESS), length) != length) {
     while (Wire.available() > 0) {
       Wire.read();
     }
@@ -101,8 +90,8 @@ bool writeRegister(uint8_t reg, uint8_t value) {
 bool readCalibration() {
   uint8_t tempPressureData[26];
   uint8_t humidityData[7];
-  if (!readRegisters(REG_CALIB_T_P, tempPressureData, sizeof(tempPressureData)) ||
-      !readRegisters(REG_CALIB_H2, humidityData, sizeof(humidityData))) {
+  if (!readRegisters(BME280_REG_CALIB_T_P, tempPressureData, sizeof(tempPressureData)) ||
+      !readRegisters(BME280_REG_CALIB_H2, humidityData, sizeof(humidityData))) {
     return false;
   }
 
@@ -187,18 +176,19 @@ float compensateHumidity(int32_t adcHumidity) {
 }  // namespace
 
 void init() {
-  s_initialized = false;
+  s_isInit = false;
   Wire.begin();
 
   uint8_t chipId = 0;
-  if (!readRegister(REG_CHIP_ID, chipId) || chipId != BME280_CHIP_ID || !writeRegister(REG_RESET, 0xB6)) {
+  if (!readRegister(BME280_REG_CHIP_ID, chipId) || chipId != BME280_CHIP_ID ||
+      !writeRegister(BME280_REG_RESET, BME280_RESET_COMMAND)) {
     return;
   }
 
-  delay(2);
+  delay(BME280_RESET_DELAY_MS);
   uint8_t status = 0;
-  while (readRegister(REG_STATUS, status) && (status & 0x01U) != 0U) {
-    delay(1);
+  while (readRegister(BME280_REG_STATUS, status) && (status & BME280_STATUS_CALIBRATING_MASK) != 0U) {
+    delay(BME280_CALIBRATION_POLL_DELAY_MS);
   }
 
   if (!readCalibration()) {
@@ -206,22 +196,24 @@ void init() {
   }
 
   // Match the previous default sampling: normal mode, x16 oversampling, filter off.
-  if (!writeRegister(REG_CTRL_HUM, 0x05) || !writeRegister(REG_CONFIG, 0x00) || !writeRegister(REG_CTRL_MEAS, 0xB7)) {
+  if (!writeRegister(BME280_REG_CTRL_HUM, BME280_CTRL_HUM_VALUE) ||
+      !writeRegister(BME280_REG_CONFIG, BME280_CONFIG_VALUE) ||
+      !writeRegister(BME280_REG_CTRL_MEAS, BME280_CTRL_MEAS_VALUE)) {
     return;
   }
 
-  delay(100);
-  s_initialized = true;
+  delay(BME280_STARTUP_DELAY_MS);
+  s_isInit = true;
   update();
 }
 
 void update() {
-  if (!s_initialized) {
+  if (!s_isInit) {
     return;
   }
 
   uint8_t data[8];
-  if (!readRegisters(REG_DATA, data, sizeof(data))) {
+  if (!readRegisters(BME280_REG_DATA, data, sizeof(data))) {
     return;
   }
 
@@ -229,12 +221,13 @@ void update() {
   int32_t adcTemp = (static_cast<int32_t>(data[3]) << 12) | (static_cast<int32_t>(data[4]) << 4) | (data[5] >> 4);
   int32_t adcHumidity = (static_cast<int32_t>(data[6]) << 8) | static_cast<int32_t>(data[7]);
 
-  if (adcPressure == 0x80000 || adcTemp == 0x80000 || adcHumidity == 0x8000) {
+  if (adcPressure == BME280_RAW_PRESSURE_DISABLED || adcTemp == BME280_RAW_TEMPERATURE_DISABLED ||
+      adcHumidity == BME280_RAW_HUMIDITY_DISABLED) {
     return;
   }
 
   float temperature = compensateTemperature(adcTemp);
-  float pressure = compensatePressure(adcPressure) * 0.00750062F;
+  float pressure = compensatePressure(adcPressure) * BME280_PA_TO_MMHG;
   float humidity = compensateHumidity(adcHumidity);
 
   s_temp = temperature;

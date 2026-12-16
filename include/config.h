@@ -73,8 +73,32 @@
 #define CO2_MIN 400    // минимальное значение шкалы CO2 (ppm)
 #define CO2_MAX 2000   // максимальное значение шкалы CO2 (ppm)
 
-// Адрес BME280 в библиотеке уже задан, если используете другой модуль
-// не забудьте поменять в библиотеке.
+// BME280: интерфейс I2C, адрес и параметры драйвера
+#define BME280_I2C_ADDRESS               0x76  // адрес датчика (0x76 или 0x77)
+#define BME280_CHIP_ID                   0x60
+#define BME280_RESET_COMMAND             0xB6
+#define BME280_RESET_DELAY_MS            2
+#define BME280_CALIBRATION_POLL_DELAY_MS 1
+#define BME280_STARTUP_DELAY_MS          100
+#define BME280_PA_TO_MMHG                0.00750062F
+
+#define BME280_REG_CALIB_T_P 0x88
+#define BME280_REG_CHIP_ID   0xD0
+#define BME280_REG_RESET     0xE0
+#define BME280_REG_CALIB_H2  0xE1
+#define BME280_REG_CTRL_HUM  0xF2
+#define BME280_REG_STATUS    0xF3
+#define BME280_REG_CTRL_MEAS 0xF4
+#define BME280_REG_CONFIG    0xF5
+#define BME280_REG_DATA      0xF7
+
+#define BME280_STATUS_CALIBRATING_MASK  0x01
+#define BME280_CTRL_HUM_VALUE           0x05
+#define BME280_CONFIG_VALUE             0x00
+#define BME280_CTRL_MEAS_VALUE          0xB7
+#define BME280_RAW_PRESSURE_DISABLED    0x80000
+#define BME280_RAW_TEMPERATURE_DISABLED 0x80000
+#define BME280_RAW_HUMIDITY_DISABLED    0x8000
 
 // Аппаратные пины
 #define BACKLIGHT 10  // пин управления подсветкой LCD (может быть PWM)
@@ -90,8 +114,12 @@
 #define BTN_PIN 4  // пин кнопки
 
 // Параметры кнопки
-#define BUTTON_DEBOUNCE_MS 60   // время антидребезга
-#define BUTTON_TIMEOUT_MS  500  // удержание и интервал распознавания серии кликов
+#define BUTTON_DEBOUNCE_MS        60   // время антидребезга
+#define BUTTON_TIMEOUT_MS         500  // удержание и интервал распознавания серии кликов
+#define BUTTON_CLICK_COUNT_NONE   0
+#define BUTTON_CLICK_COUNT_SINGLE 1
+#define BUTTON_CLICK_COUNT_DOUBLE 2
+#define BUTTON_CLICK_COUNT_TRIPLE 3
 
 // Разметка EEPROM
 #define EEPROM_MAGIC_ADDR 0         // адрес ячейки с магическим маркером настроек

@@ -11,8 +11,8 @@ static bool s_isPressed = false;
 static bool s_isHoldTriggered = false;
 static bool s_clickEventPending = false;
 static bool s_holdEventPending = false;
-static uint8_t s_clickCount = 0;
-static uint8_t s_lastClickCount = 0;
+static uint8_t s_clickCount = BUTTON_CLICK_COUNT_NONE;
+static uint8_t s_lastClickCount = BUTTON_CLICK_COUNT_NONE;
 static unsigned long s_buttonTimer = 0;
 
 void tick() {
@@ -44,20 +44,20 @@ void tick() {
 
   if (s_isPressed && isPressed && !s_isHoldTriggered && now - s_buttonTimer >= BUTTON_TIMEOUT_MS) {
     s_isHoldTriggered = true;
-    s_clickCount = 0;
+    s_clickCount = BUTTON_CLICK_COUNT_NONE;
     s_holdEventPending = true;
     s_buttonTimer = now;
   }
 
-  if (now - s_buttonTimer >= BUTTON_TIMEOUT_MS && s_clickCount != 0) {
+  if (now - s_buttonTimer >= BUTTON_TIMEOUT_MS && s_clickCount != BUTTON_CLICK_COUNT_NONE) {
     s_lastClickCount = s_clickCount;
-    s_clickCount = 0;
+    s_clickCount = BUTTON_CLICK_COUNT_NONE;
     s_clickEventPending = true;
   }
 }
 
 bool isSingle() {
-  if (s_clickEventPending && s_lastClickCount == 1) {
+  if (s_clickEventPending && s_lastClickCount == BUTTON_CLICK_COUNT_SINGLE) {
     s_clickEventPending = false;
     return true;
   }
@@ -65,7 +65,7 @@ bool isSingle() {
 }
 
 bool isDouble() {
-  if (s_clickEventPending && s_lastClickCount == 2) {
+  if (s_clickEventPending && s_lastClickCount == BUTTON_CLICK_COUNT_DOUBLE) {
     s_clickEventPending = false;
     return true;
   }
@@ -73,7 +73,7 @@ bool isDouble() {
 }
 
 bool isTriple() {
-  if (s_clickEventPending && s_lastClickCount == 3) {
+  if (s_clickEventPending && s_lastClickCount == BUTTON_CLICK_COUNT_TRIPLE) {
     s_clickEventPending = false;
     return true;
   }
