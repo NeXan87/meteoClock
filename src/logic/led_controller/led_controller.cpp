@@ -29,6 +29,17 @@ static uint8_t s_manualR = 0;
 static uint8_t s_manualG = 0;
 static uint8_t s_manualB = 0;
 
+enum class IndicatorColor : uint8_t { Red, Green, Blue };
+enum class CriticalDirection : uint8_t { Below, Above };
+enum class NormalRange : uint8_t { Below, LowerInclusiveUpperExclusive, LowerExclusiveUpperInclusive };
+
+static void setIndicatorColor(uint8_t& r, uint8_t& g, uint8_t& b, IndicatorColor color, AlertStatus status) {
+  r = color == IndicatorColor::Red ? s_ledOn : 0;
+  g = color == IndicatorColor::Green ? s_ledOn : 0;
+  b = color == IndicatorColor::Blue ? s_ledOn : 0;
+  s_alertStatus = status;
+}
+
 /**
  * Проверка яркости по фоторезистору.
  * Вызывается каждые LED_BRIGHT_CHECK_INTERVAL_MS.
@@ -72,6 +83,23 @@ static void checkBrightness() {
   }
 }
 
+static void setRangeColor(uint8_t& r, uint8_t& g, uint8_t& b, float value, float criticalThreshold, float normalMin,
+                          float normalMax, CriticalDirection direction, NormalRange normalRange) {
+  const bool isCritical = (direction == CriticalDirection::Below && value <= criticalThreshold) ||
+                          (direction == CriticalDirection::Above && value >= criticalThreshold);
+  const bool isNormal =
+      (normalRange == NormalRange::Below && value < normalMin) ||
+      (normalRange == NormalRange::LowerInclusiveUpperExclusive && value >= normalMin && value < normalMax) ||
+      (normalRange == NormalRange::LowerExclusiveUpperInclusive && value > normalMin && value <= normalMax);
+  if (isCritical) {
+    setIndicatorColor(r, g, b, IndicatorColor::Red, AlertStatus::Critical);
+  } else if (isNormal) {
+    setIndicatorColor(r, g, b, IndicatorColor::Green, AlertStatus::Normal);
+  } else {
+    setIndicatorColor(r, g, b, IndicatorColor::Blue, AlertStatus::Warning);
+  }
+}
+
 /**
  * Рассчитывает цвет на основе текущего режима и показаний датчиков.
  */
@@ -84,52 +112,58 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
     r = s_manualR;
     g = s_manualG;
     b = s_manualB;
+    s_isBlinking = false;
+    s_alertStatus = AlertStatus::Normal;
     return;
   }
 
-  int value = 0;
+  bool isBlinkThreshold = false;
   switch (s_bindMode) {
-  case LEDBindMode::CO2:
+  case LEDBindMode::CO2: {
 #if (CO2_SENSOR == 1)
-    value = MHZ19::getCO2();
+    const int value = MHZ19::getCO2();
+    setRangeColor(r, g, b, static_cast<float>(value), MAX_CO2, NORM_CO2, MAX_CO2, CriticalDirection::Above,
+                  NormalRange::Below);
+    isBlinkThreshold = value >= BLINK_LED_CO2;
 #else
-    value = 0;
+    setIndicatorColor(r, g, b, IndicatorColor::Green, AlertStatus::Normal);
 #endif
     break;
-  case LEDBindMode::Humidity:
-    value = static_cast<int>(BME280::getHumidity());
-    break;
-  case LEDBindMode::Temperature:
-    value = static_cast<int>(BME280::getTemp());
-    break;
-  case LEDBindMode::Rain:
-    value = RainForecast::getRainForecast();
+  }
+  case LEDBindMode::Humidity: {
+    const float value = BME280::getHumidity();
+    isBlinkThreshold = value <= BLINK_LED_HUM;
+    setRangeColor(r, g, b, value, MIN_HUM, NORM_HUM, MAX_HUM, CriticalDirection::Below,
+                  NormalRange::LowerExclusiveUpperInclusive);
     break;
   }
-
-  if (s_bindMode == LEDBindMode::CO2) {
-    if (value < NORM_CO2) {
-      g = s_ledOn;
-      s_alertStatus = AlertStatus::Normal;
-    } else if (value < MAX_CO2) {
-      b = s_ledOn;
-      s_alertStatus = AlertStatus::Warning;
-    } else {
-      r = s_ledOn;
-      s_alertStatus = AlertStatus::Critical;
-    }
-
-    if (value >= BLINK_LED_CO2) {
-      if (millis() - s_lastBlink > LED_BLINK_INTERVAL_MS) {
-        s_isBlinking = !s_isBlinking;
-        s_lastBlink = millis();
-      }
-      if (s_isBlinking) {
-        s_alertStatus = AlertStatus::Blinking;
-      }
-    }
+  case LEDBindMode::Temperature: {
+    const float value = BME280::getTemp();
+    isBlinkThreshold = value >= BLINK_LED_TEMP;
+    setRangeColor(r, g, b, value, MAX_TEMP, MIN_TEMP, NORM_TEMP, CriticalDirection::Above,
+                  NormalRange::LowerInclusiveUpperExclusive);
+    break;
   }
-  // TODO: добавить логику для других режимов (Temperature, Humidity, Rain).
+  case LEDBindMode::Rain: {
+    const int value = RainForecast::getRainForecast();
+    setRangeColor(r, g, b, static_cast<float>(value), MIN_RAIN, NORM_RAIN, MAX_RAIN, CriticalDirection::Below,
+                  NormalRange::LowerExclusiveUpperInclusive);
+    break;
+  }
+  }
+
+  if (isBlinkThreshold) {
+    const unsigned long now = millis();
+    if (now - s_lastBlink > LED_BLINK_INTERVAL_MS) {
+      s_isBlinking = !s_isBlinking;
+      s_lastBlink = now;
+    }
+    if (s_isBlinking) {
+      s_alertStatus = AlertStatus::Blinking;
+    }
+  } else {
+    s_isBlinking = false;
+  }
 }
 
 void update() {
