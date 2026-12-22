@@ -37,26 +37,6 @@ enum class LEDMode : uint8_t {
 };
 
 /**
- * Режимы привязки LED к датчикам
- */
-enum class LEDBindMode : uint8_t {
-    CO2 = 0,
-    Humidity = 1,
-    Temperature = 2,
-    Rain = 3
-};
-
-/**
- * Статусы тревог для LED индикации
- */
-enum class AlertStatus : uint8_t {
-    Normal = 0,    // зелёный
-    Warning = 1,   // жёлтый
-    Critical = 2,  // красный
-    Blinking = 3   // мигание
-};
-
-/**
  * Режимы отображения на главном экране (mode0scr)
  */
 enum class MainDisplayMode : uint8_t {

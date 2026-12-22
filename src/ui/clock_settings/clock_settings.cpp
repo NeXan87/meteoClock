@@ -6,7 +6,7 @@
 #include "display/custom-chars.h"
 #include "display/display.h"
 #include "drivers/lcd.h"
-#include "led/led-controller.h"
+#include "logic/led_controller/led_controller.h"
 #include "ui/time_set/time_set.h"
 
 namespace ClockSettings {
@@ -233,7 +233,7 @@ void initClockSettings() {
   s_mainDisplayMode = static_cast<UI::MainDisplayMode>(EEPROM.read(EEPROM_MAIN_DISPLAY_ADDR));
   s_isBigDigitsEnabled = EEPROM.read(EEPROM_BIGDIG_ADDR) != 0U;
   LEDController::setBrightness(EEPROM.read(EEPROM_LED_BRIGHT_ADDR));
-  LEDController::setMode(static_cast<UI::LEDBindMode>(EEPROM.read(EEPROM_LED_TYPE_ADDR)));
+  LEDController::setMode(static_cast<LEDController::LEDBindMode>(EEPROM.read(EEPROM_LED_TYPE_ADDR)));
 }
 
 uint16_t getMaxOnData() {
@@ -302,7 +302,7 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       if (s_podMode >= LED_BIND_MODE_COUNT) {
         s_podMode = 0;
       }
-      LEDController::setMode(static_cast<UI::LEDBindMode>(s_podMode));
+      LEDController::setMode(static_cast<LEDController::LEDBindMode>(s_podMode));
       break;
     case UI::Mode::LED_Bright:
     case UI::Mode::LED_Manual:

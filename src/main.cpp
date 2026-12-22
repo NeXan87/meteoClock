@@ -9,7 +9,7 @@
 #include "drivers/led.h"
 #include "drivers/mhz19.h"
 #include "drivers/rtc.h"
-#include "led/led-controller.h"
+#include "logic/led_controller/led_controller.h"
 #include "logic/rain_forecast/rain_forecast.h"
 #include "logic/plot_data/plot_data.h"
 #include "ui/clock_settings/clock_settings.h"
