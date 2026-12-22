@@ -99,6 +99,7 @@ $sw = [Diagnostics.Stopwatch]::StartNew()
 foreach ($file in $files) {
     $relName = $file.FullName.Substring($projectRoot.Length + 1)
     Write-Host "--- $relName" -ForegroundColor DarkCyan
+    $fileWarnings = 0
 
     # EAP 'Continue' на время вызова: в PS 5.1 перенаправление stderr нативной
     # команды (2>&1) при ErrorActionPreference 'Stop' даёт завершающую ошибку
@@ -132,7 +133,13 @@ foreach ($file in $files) {
                     if (-not $checkStats.ContainsKey($check)) { $checkStats[$check] = 0 }
                     $checkStats[$check]++
                 }
-                if ($level -eq 'error') { $totalErrors++ } else { $totalWarnings++ }
+                if ($level -eq 'error') {
+                    $totalErrors++
+                }
+                else {
+                    $totalWarnings++
+                    $fileWarnings++
+                }
                 $color = 'Yellow'
                 if ($level -eq 'error') { $color = 'Red' }
                 Write-Host ("    {0}:{1}: {2}" -f (Split-Path -Leaf $diagFileOrig), $diagLine, $message) -ForegroundColor $color
@@ -151,6 +158,10 @@ foreach ($file in $files) {
             Write-Host "    ПРОБЛЕМА С БАЗОЙ КОМПИЛЯЦИИ: $relName — запустите .\scripts\update_compiledb.cmd" -ForegroundColor Magenta
         }
     }
+
+    if ($fileWarnings -gt 0) {
+        Write-Host ("    Предупреждений в файле: {0}" -f $fileWarnings) -ForegroundColor Yellow
+    }
 }
 
 $sw.Stop()
@@ -160,7 +171,7 @@ $sw.Stop()
 Write-Host ''
 Write-Host '================= ИТОГ =================' -ForegroundColor Cyan
 Write-Host ("Файлов проверено:        {0}" -f $files.Count)
-Write-Host ("Предупреждений (src/):   {0}" -f $totalWarnings)
+Write-Host ("Предупреждений (src/):   {0}" -f $totalWarnings) -ForegroundColor Yellow
 Write-Host ("Ошибок (src/):           {0}" -f $totalErrors)
 if ($skippedForeign -gt 0) {
     Write-Host ("Скрыто (чужой код):      {0}" -f $skippedForeign) -ForegroundColor DarkGray
