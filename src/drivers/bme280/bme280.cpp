@@ -35,6 +35,7 @@ int32_t s_tFine = 0;
 float s_temp = 0.0F;
 float s_hum = 0.0F;
 float s_pres = 0.0F;
+unsigned long s_measurementCount = 0;
 bool s_isInit = false;
 
 uint16_t readUint16LE(const uint8_t* data) {
@@ -176,6 +177,7 @@ float compensateHumidity(int32_t adcHumidity) {
 
 void init() {
   s_isInit = false;
+  s_measurementCount = 0;
   Wire.begin();
 
   uint8_t chipId = 0;
@@ -232,6 +234,7 @@ void update() {
   s_temp = temperature;
   s_pres = pressure;
   s_hum = humidity;
+  ++s_measurementCount;
 }
 
 float getTemp() {
@@ -244,6 +247,10 @@ float getHumidity() {
 
 float getPres() {
   return s_pres;
+}
+
+unsigned long getMeasurementCount() {
+  return s_measurementCount;
 }
 
 }  // namespace BME280
