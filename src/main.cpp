@@ -11,7 +11,7 @@
 #include "drivers/rtc.h"
 #include "led/led-controller.h"
 #include "logic/rain_forecast/rain_forecast.h"
-#include "plot/plot.h"
+#include "logic/plot_data/plot_data.h"
 #include "ui/time_set/time_set.h"
 #include "ui/ui.h"
 
@@ -32,7 +32,7 @@ void setup() {
     LED::init();
     LCD::init();
     RTC::init();
-    Plot::init();
+    PlotData::initPlotData();
     UI::init();
 
     sensorsTimer = millis();
@@ -60,7 +60,5 @@ void loop() {
     }
     RainForecast::updateRainForecast();
 
-    // обновление графиков выполняется в UI или PlotManager
-    // здесь можно просто вызвать tick, если требуется
-    Plot::tick();
+    PlotData::updatePlotData();
 }

@@ -10,7 +10,6 @@
 #include "drivers/rtc.h"         // для времени
 #include "led/led-controller.h"  // для яркости LED в меню
 #include "logic/rain_forecast/rain_forecast.h"
-#include "plot/plot.h"           // для доступа к массивам графиков
 #include "ui/enums.h"
 #include "ui/ui.h"
 
@@ -113,6 +112,17 @@ void createCustomChars() {
     prevState.initialized = false;  // сброс состояния при пересоздании символов
 }
 
+void loadPlotChars() {
+  LCD::createChar(0, rowS);
+  LCD::createChar(1, row1);
+  LCD::createChar(2, row2);
+  LCD::createChar(3, row3);
+  LCD::createChar(4, row4);
+  LCD::createChar(5, row5);
+  LCD::createChar(6, row6);
+  LCD::createChar(7, row7);
+}
+
 void clear() {
     LCD::clear();
     prevState = DisplayState();  // сброс состояния
@@ -125,16 +135,11 @@ static void drawTemp(float dispTemp, int x, int y);
 static void drawHum(int dispHum, int x, int y);
 static void drawPPM(int dispCO2, int x, int y);
 static void drawPres(int dispPres, int x, int y);
-static void drawPlot(int pos, int row, int width, int height,
-                     int min_val, int max_val, int* plot_array,
-                     const char* label1, const char* label2, int stretch);
 static void drawIndicatorMode();
 static void drawBridLCD();
 static void drawBridLED();
 
 static void loadClock();
-static void loadPlot();
-
 void drawSensors() {
     // каждый раз обновляем кастомные символы для часов/цифр
     loadClock();
@@ -279,38 +284,6 @@ void drawSensors() {
     prevState.mode0scr = static_cast<uint8_t>(mode0scr);
     prevState.isBigDigits = isBig;
     prevState.initialized = true;
-}
-
-void redrawPlot(uint8_t mode) {
-    // подготовим символы для графика
-    loadPlot();
-    clear();
-    switch (mode) {
-        case 1:
-            drawPlot(0, 3, PLOT_WIDTH, PLOT_HEIGHT, CO2_MIN, CO2_MAX, (int*)Plot::co2Hour(), "c ", "hr", mode);
-            break;
-        case 2:
-            drawPlot(0, 3, PLOT_WIDTH, PLOT_HEIGHT, CO2_MIN, CO2_MAX, (int*)Plot::co2Day(), "c ", "da", mode);
-            break;
-        case 3:
-            drawPlot(0, 3, PLOT_WIDTH, PLOT_HEIGHT, HUM_MIN, HUM_MAX, (int*)Plot::humHour(), "h%", "hr", mode);
-            break;
-        case 4:
-            drawPlot(0, 3, PLOT_WIDTH, PLOT_HEIGHT, HUM_MIN, HUM_MAX, (int*)Plot::humDay(), "h%", "da", mode);
-            break;
-        case 5:
-            drawPlot(0, 3, PLOT_WIDTH, PLOT_HEIGHT, TEMP_MIN, TEMP_MAX, (int*)Plot::tempHour(), "t\337", "hr", mode);
-            break;
-        case 6:
-            drawPlot(0, 3, PLOT_WIDTH, PLOT_HEIGHT, TEMP_MIN, TEMP_MAX, (int*)Plot::tempDay(), "t\337", "da", mode);
-            break;
-        case 7:
-            drawPlot(0, 3, PLOT_WIDTH, PLOT_HEIGHT, PRESS_MIN, PRESS_MAX, (int*)Plot::pressHour(), "p ", "hr", mode);
-            break;
-        case 8:
-            drawPlot(0, 3, PLOT_WIDTH, PLOT_HEIGHT, PRESS_MIN, PRESS_MAX, (int*)Plot::pressDay(), "p ", "da", mode);
-            break;
-    }
 }
 
 // предыдущее значение podMode для отрисовки меню
@@ -692,77 +665,6 @@ static void drawDig(int dig, int x, int y) {
     }
 }
 
-static void drawPlot(int pos, int row, int width, int height, int min_val, int max_val, int* plot_array, const char* label1, const char* label2, int stretch) {
-    int max_value = -32000;
-    int min_value = 32000;
-    for (byte i = 0; i < PLOT_SAMPLES; i++) {
-        max_value = max(plot_array[i], max_value);
-        min_value = min(plot_array[i], min_value);
-    }
-
-    // меняем пределы графиков на предельные/фактические значения, одновременно рисуем указатель пределов
-    LCD::setCursor(LCD_PLOT_COLUMN, 0);
-    if ((UI::getMaxOnData() & (1 << (stretch - 1))) > 0) {
-        max_val = max_value;
-        min_val = min_value;
-        LCD::write(0b01011110);
-        LCD::setCursor(LCD_PLOT_COLUMN, 3);
-        LCD::write(0);
-    } else {
-        LCD::write(0);
-        LCD::setCursor(LCD_PLOT_COLUMN, 3);
-        LCD::write(0b01011110);
-    }
-
-    if (min_val >= max_val) max_val = min_val + 1;
-    LCD::setCursor(LCD_PLOT_COLUMN, 1);
-    LCD::write(209);
-    LCD::setCursor(LCD_PLOT_COLUMN, 2);
-    LCD::write(209);
-
-    LCD::setCursor(LCD_VALUE_COLUMN, 0);
-    LCD::printInt(max_value);
-    LCD::setCursor(LCD_VALUE_COLUMN, 1);
-    LCD::print(label1);
-    LCD::print(label2);
-    LCD::setCursor(LCD_VALUE_COLUMN, 2);
-    LCD::printInt(plot_array[PLOT_SAMPLES - 1]);
-    LCD::setCursor(LCD_VALUE_COLUMN, 3);
-    LCD::printInt(min_value);
-
-    for (byte i = 0; i < static_cast<byte>(width); i++) {
-        int fill_val = plot_array[i];
-        fill_val = constrain(fill_val, min_val, max_val);
-        byte infill, fract;
-        if ((plot_array[i]) > min_val)
-            infill = static_cast<byte>(floor((float)(plot_array[i] - min_val) / (max_val - min_val) * height * 10));
-        else
-            infill = 0;
-        fract = static_cast<byte>((float)(infill % 10) * 8 / 10);
-        infill = static_cast<byte>(infill / 10);
-
-        for (byte n = 0; n < height; n++) {
-            if (n < infill && infill > 0) {
-                LCD::setCursor(static_cast<uint8_t>(i), static_cast<uint8_t>(row - n));
-                LCD::write(static_cast<uint8_t>(255));
-            }
-            if (n >= infill) {
-                LCD::setCursor(static_cast<uint8_t>(i), static_cast<uint8_t>(row - n));
-                if (n == 0 && fract == 0) fract++;
-                if (fract > 0)
-                    LCD::write(static_cast<uint8_t>(fract));
-                else
-                    LCD::write(static_cast<uint8_t>(16));
-                for (int k = n + 1; k < height; k++) {
-                    LCD::setCursor(static_cast<uint8_t>(i), static_cast<uint8_t>(row - k));
-                    LCD::write(static_cast<uint8_t>(16));
-                }
-                break;
-            }
-        }
-    }
-}
-
 static void drawClock(int hours, int minutes, int x, int y) {
     if (hours > 23 || minutes > 59) return;
     drawDig(hours / 10, x, y);
@@ -846,17 +748,6 @@ static void loadClock() {
     // буква дня недели (П/Ч/Б)
     // этот фрагмент требует доступа к часам, но мы можем не создавать его,
     // либо делать в UI, оставлю как заглушку
-}
-
-static void loadPlot() {
-    LCD::createChar(0, rowS);
-    LCD::createChar(1, row1);
-    LCD::createChar(2, row2);
-    LCD::createChar(3, row3);
-    LCD::createChar(4, row4);
-    LCD::createChar(5, row5);
-    LCD::createChar(6, row6);
-    LCD::createChar(7, row7);
 }
 
 // РЕЖ.ИНДИКАТОРА

@@ -8,8 +8,8 @@
 #include "drivers/button.h"
 #include "drivers/rtc.h"
 #include "led/led-controller.h"
-#include "plot/plot.h"
 #include "ui/enums.h"
+#include "ui/plot_display/plot_display.h"
 #include "ui/time_set/time_set.h"
 
 namespace UI {
@@ -226,8 +226,7 @@ void tick() {
       timeSetBlinkState = RTC::isDotOn();
       Display::drawTimeDate(values, TimeSet::getTimeSetField(), timeSetBlinkState);
     } else if (mode <= Mode::Sensor8) {
-      Plot::tick();
-      Display::redrawPlot(static_cast<uint8_t>(mode));
+      PlotDisplay::redrawPlotDisplay(static_cast<uint8_t>(mode));
     } else {
       // меню и настройки
       Display::drawMenu(static_cast<uint8_t>(mode), podMode, VIS_ONDATA);
