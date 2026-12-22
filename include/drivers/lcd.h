@@ -6,6 +6,9 @@
 
 namespace LCD {
 void init();
+/// Устанавливает яркость аппаратной подсветки LCD.
+/// @param brightness Значение PWM в диапазоне 0-255.
+void setBacklightBrightness(uint8_t brightness);
 void clear();
 void setCursor(uint8_t col, uint8_t row);
 void print(const char* str);

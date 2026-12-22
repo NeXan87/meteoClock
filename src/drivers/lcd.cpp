@@ -14,13 +14,17 @@ void init() {
     lcd.backlight();
     lcd.clear();
     pinMode(BACKLIGHT, OUTPUT);
-    analogWrite(BACKLIGHT, LCD_BRIGHT_MAX);
+    setBacklightBrightness(LCD_BRIGHT_MAX);
     if (DEBUG) {
         Serial.println("Display::init called");
         lcd.clear();
         lcd.setCursor(0, 0);
         lcd.print("Display init");
     }
+}
+
+void setBacklightBrightness(uint8_t brightness) {
+    analogWrite(BACKLIGHT, brightness);
 }
 
 void clear() {

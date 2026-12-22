@@ -26,7 +26,7 @@ static void applyBrightness() {
   static int s_previousBrightness = 0;
   static bool s_isBrightnessApplied = false;
   if (!s_isBrightnessApplied || brightness != s_previousBrightness) {
-    analogWrite(BACKLIGHT, brightness);
+    LCD::setBacklightBrightness(static_cast<uint8_t>(brightness));
     s_previousBrightness = brightness;
     s_isBrightnessApplied = true;
   }
