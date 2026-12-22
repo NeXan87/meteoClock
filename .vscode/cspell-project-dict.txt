@@ -1,0 +1,119 @@
+﻿# Словарь проекта для cspell (орфография в комментариях и строках).
+# Наполняется автоматически: scripts\update_cspell_dict.cmd
+# Допускается и ручное пополнение — по одному слову на строку.
+
+- [file://<path>]       Check the file at <path>
+- [globs...]            Glob Patterns
+- [stdin://<path>]      Read stdin; <path> sets file type and config.
+- [stdin]               Read from "stdin" assume text file.
+".cspellcache")
+"@cspell/cspell-json-reporter".
+"all")
+"all", "simple", "typos", "flagged", default:
+"content")
+(choices: "content", "metadata", default:
+(period) when matching globs.
+.gitignore files.
+[stdin[://<path>]]
+<dir>. This option can be used multiple times.
+1GB
+and French, or "en-GB" for British English.
+any reporters defined in the configuration.
+by the [globs...].
+-c, --config <cspell.json>     Specify a configuration file to use. This
+--cache                        Use cache to only check changed files.
+--cache-location <path>        Path to the cache file or directory. (default:
+--cache-reset                  Reset the cache file.
+--cache-strategy <strategy>    Strategy to use for detecting changed files.
+cat LICENSE | cspell stdin      Check stdin
+Check spelling
+checked even if it would normally be excluded.
+checked. Add more than one -v for increased
+--color                        Force color.
+configuration error.
+--continue-on-error            Continue processing files even if there is a
+cspell "**/*.{txt,js,md}"       Check .txt, .js, and .md files.
+cspell "**/*.js"                Check all .js files recursively
+cspell "**/*.js" --reporter @cspell/cspell-json-reporter
+cspell "**/*.txt" "**/*.js"     Check both .js and .txt files.
+cspell "*.js"                   Check .js files in this directory
+cspell "*.md" --exclude CHANGELOG.md --files README.md CHANGELOG.md
+cspell "/*.md" --no-must-find-files --files $FILES
+cspell "src/**/*.js"            Only check .js under src
+cspell .                        Recursively check all files.
+cspell . --reporter ./<path>/reporter.cjs
+cspell . --reporter default
+cspell --help --verbose
+cspell lint .                   The same as "cspell ."
+cspell stdin://docs/doc.md      Check stdin as "./docs/doc.md"
+dictionaries.
+--dictionary <name>            Enable a dictionary by name.
+--disable-dictionary <name>    Disable a dictionary by name.
+--dot                          Include files and directories starting with `.`
+-e, --exclude <glob>           Exclude files matching the glob pattern. This
+Examples:
+extensions. i.e. "php" or "scala"
+--fail-fast                    Exit after first file with an issue or error.
+--file [file...]               Specify files to spell check. They are filtered
+file.
+--file-list <path or stdin>    Specify a list of files to be spell checked.
+--follow-symlinks              Allow checking --file and --file-list documents
+--force-check                  Force the --file or --file-list documents to be
+found in the dictionaries.
+--gitignore                    Ignore files matching glob patterns found in
+--gitignore-root <path>        Prevent searching for .gitignore files past
+--glob-symlinks                Follow symbolic links when matching globs.
+-h, --help                     display help for command
+https://cspell.org
+https://github.com/streetsidesoftware/cspell
+--issue-template [template]    Use a custom issue template. See --help
+--issue-template for details.
+--language-id <file-type>      Force programming language for unknown
+line.
+--locale <locale>              Set language locales. i.e. "en,fr" for English
+--max-file-size <size>         Prevent checking large files. i.e 1MB, 50KB,
+More Examples:
+multiple globs.
+--no-cache                     Do not use cache.
+--no-color                     Turn off color.
+--no-config-search             Disable the search for configuration near each
+--no-default-configuration     Do not load the default configuration and
+--no-exit-code                 Do not return an exit code if issues are found.
+--no-gitignore                 Do NOT use .gitignore files.
+--no-issues                    Do not show the spelling errors.
+--no-must-find-files           Do not error if no files are found.
+--no-progress                  Turn off progress messages
+--no-relative                  Issues are displayed with absolute path instead
+--no-show-suggestions          Do not show spelling suggestions or fixes.
+--no-summary                   Turn off summary message in console.
+of relative to the root.
+Only spell check the "/*.md" files in $FILES,
+option can be used multiple times to add
+option can be used multiple times.
+Options:
+patterns. Note: the format is 1 file path per
+Patterns:
+--quiet                        Only show spelling issues or errors.
+-r, --root <root folder>       Root directory. (default: current directory)
+referenced by symbolic links.
+References:
+--report <level>               Set how unknown words are reported (choices:
+--reporter <module|path>       Specify one or more reporters to use.
+root.
+-s, --silent                   Silent mode, suppress error messages.
+Show all options including hidden options.
+--show-context                 Show the surrounding text around an issue.
+--show-suggestions             Show spelling suggestions.
+Spell check only "README.md" but NOT "CHANGELOG.md".
+--stop-config-search-at <dir>  Prevent searching for configuration files past
+The list is filtered against the glob file
+This will force the default reporter to be used overriding
+This will spell check all ".js" files recursively and use
+-u, --unique                   Only output the first instance of a word not
+Usage: cspell lint [options] [globs...] [file://<path> ...]
+Use a custom reporter. See API for details.
+-v, --verbose                  Display more information about the files being
+--validate-directives          Validate in-document CSpell directives.
+verbosity.
+where $FILES is a shell variable containing the list of files.
+--words-only                   Only output the words not found in the
