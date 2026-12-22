@@ -24,7 +24,4 @@ void setBrightness(uint8_t brightness);
 /// Возвращает текущий уровень яркости LCD: 0–10 для ручной настройки или 11 для авто.
 uint8_t getBrightness();
 
-// Сбросить состояние дисплея (для принудительной перерисовки)
-void resetState();
-
 }  // namespace Display
