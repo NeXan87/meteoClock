@@ -146,18 +146,19 @@
 #define PLOT_HOUR_INTERVAL_MS (4UL * 60UL * 1000UL)  // интервал обновления часового графика (мс)
 // Длительность интервала суточного графика (мс).
 #define PLOT_DAY_INTERVAL_MS \
-  ((unsigned long)(1.6 * 60.0 * 60.0 * 1000.0))       // интервал обновления суточного графика (мс)
-#define PREDICT_INTERVAL_MS   (10UL * 60UL * 1000UL)  // интервал предсказания давления (мс)
-#define PREDICT_SAMPLE_COUNT  10                      // число считываний для усреднения при предсказании
-#define PREDICT_READ_DELAY_MS 1                       // задержка между быстрыми чтениями для предсказания (мс)
-#define PRESSURE_SAMPLE_COUNT 6                       // количество значений давления для регрессии
+  ((unsigned long)(1.6 * 60.0 * 60.0 * 1000.0))  // интервал обновления суточного графика (мс)
+#define DEFAULT_PLOT_WIDTH PLOT_WIDTH            // переопределение для совместимости
 
-#define PRESSURE_DELTA_MIN -250  // минимальный дельта-давления для map()
-#define PRESSURE_DELTA_MAX 250   // максимальный дельта-давления для map()
-#define RAIN_MAP_OUT_MIN   100   // верхняя граница выходного процента дождя
-#define RAIN_MAP_OUT_MAX   -100  // нижняя граница выходного процента дождя
+// ================= RAIN FORECAST =================
 
-#define DEFAULT_PLOT_WIDTH PLOT_WIDTH  // переопределение для совместимости
+#define RAIN_FORECAST_INTERVAL_MS           (10UL * 60UL * 1000UL)  // интервал пересчёта прогноза (мс)
+#define RAIN_FORECAST_SAMPLE_COUNT          10                      // число считываний давления для усреднения
+#define RAIN_FORECAST_READ_DELAY_MS         1                       // задержка между считываниями давления (мс)
+#define RAIN_FORECAST_PRESSURE_SAMPLE_COUNT 6                       // число значений для регрессии
+#define RAIN_FORECAST_PRESSURE_DELTA_MIN    -250                    // минимальная дельта давления для map()
+#define RAIN_FORECAST_PRESSURE_DELTA_MAX    250                     // максимальная дельта давления для map()
+#define RAIN_FORECAST_MAP_OUT_MIN           100                     // верхняя граница выходного процента осадков
+#define RAIN_FORECAST_MAP_OUT_MAX           -100                    // нижняя граница выходного процента осадков
 
 // ================= EEPROM =================
 

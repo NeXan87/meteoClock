@@ -35,7 +35,6 @@ int32_t s_tFine = 0;
 float s_temp = 0.0F;
 float s_hum = 0.0F;
 float s_pres = 0.0F;
-int s_rain = 0;
 bool s_isInit = false;
 
 uint16_t readUint16LE(const uint8_t* data) {
@@ -245,14 +244,6 @@ float getHumidity() {
 
 float getPres() {
   return s_pres;
-}
-
-int getRain() {
-  return s_rain;
-}
-
-void setRain(int r) {
-  s_rain = r;
 }
 
 }  // namespace BME280

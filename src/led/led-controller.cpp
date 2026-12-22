@@ -6,6 +6,7 @@
 #include "drivers/bme280.h"
 #include "drivers/led.h"
 #include "drivers/mhz19.h"
+#include "logic/rain_forecast/rain_forecast.h"
 #include "ui/enums.h"
 
 namespace LEDController {
@@ -109,7 +110,7 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
             val = static_cast<int>(BME280::getTemp());
             break;
         case UI::LEDBindMode::Rain:
-            val = BME280::getRain();
+            val = RainForecast::getRainForecast();
             break;
     }
 

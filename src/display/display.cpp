@@ -9,6 +9,7 @@
 #include "drivers/mhz19.h"
 #include "drivers/rtc.h"         // для времени
 #include "led/led-controller.h"  // для яркости LED в меню
+#include "logic/rain_forecast/rain_forecast.h"
 #include "plot/plot.h"           // для доступа к массивам графиков
 #include "ui/enums.h"
 #include "ui/ui.h"
@@ -146,7 +147,7 @@ void drawSensors() {
 #else
     int dispCO2 = 0;
 #endif
-    int dispRain = BME280::getRain();
+    int dispRain = RainForecast::getRainForecast();
 
     int hrs = RTC::getHours();
     int mins = RTC::getMinutes();
