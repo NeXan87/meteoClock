@@ -1,0 +1,14 @@
+{
+  "version": "0.2",
+  "language": "ru,en",
+  "import": ["@cspell/dict-ru_ru/cspell-ext.json"],
+  "dictionaryDefinitions": [
+    {
+      "name": "project-words",
+      "path": "./.vscode/cspell-project-dict.txt",
+      "addWords": true
+    }
+  ],
+  "dictionaries": ["project-words", "ru_ru"],
+  "ignorePaths": [".vscode/cspell-project-dict.txt"]
+}

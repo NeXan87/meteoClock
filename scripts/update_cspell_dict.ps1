@@ -2,7 +2,7 @@
 #  update_cspell_dict.ps1 — автопополнение словаря орфографии cspell
 #
 #  Что делает:
-#    1. Запускает cspell (npx) по файлам проекта с конфигом cspell.json.
+#    1. Запускает cspell (npx) по всем файлам проекта с конфигом cspell.json.
 #    2. Собирает ВСЕ слова, которые cspell не знает (те самые
 #       подчёркнутые "Unknown word.cSpell" в VS Code).
 #    3. Дописывает их в словарь проекта .vscode/cspell-project-dict.txt
@@ -14,8 +14,8 @@
 #
 #  После запуска подчёркивания исчезают (если VS Code не подхватил словарь
 #  сам — выполните "CSpell: Reload" или перезагрузите окно).
-#  Зависимости ставятся из package.json (npm install): cspell, русский словарь
-#  @cspell/dict-ru_ru и @cspell/cspell-types (локальная схема для cspell.json).
+#  Зависимости: npm install (cspell и @cspell/dict-ru_ru из package.json).
+#  Конфиг cspell.json подключает проектный словарь и русский/английский языки.
 # ============================================================
 
 $ErrorActionPreference = 'Stop'
@@ -35,12 +35,16 @@ if (-not (Test-Path -LiteralPath $dictPath)) {
 
 Write-Host '==> Поиск незнакомых слов (npx cspell)...' -ForegroundColor Cyan
 
-# cspell выводит слова в stdout; код возврата 1 означает «есть незнакомые слова» —
-# это не ошибка для нас, поэтому проверяем именно наличие вывода.
-# `npx -y cspell` (без @latest) использует локальный cspell из node_modules;
-# @latest заставлял бы скачивать свежую версию из интернета при каждом запуске.
+# Явный `.` обязателен: без шаблона cspell печатает справку, а не проверяет файлы.
+# Код 1 означает найденные неизвестные слова; коды выше 1 считаем ошибкой запуска.
+$cspellOutput = @(& npx -y cspell lint . --config cspell.json --no-progress --no-summary --words-only --unique 2>&1)
+$cspellExitCode = $LASTEXITCODE
+if ($cspellExitCode -gt 1 -or ($cspellOutput -join "`n") -match 'Configuration .* Error|Error: Failed to resolve') {
+    throw "cspell завершился с ошибкой (код $cspellExitCode); словарь не изменён."
+}
+
 $unknown = @()
-foreach ($line in (& npx -y cspell lint --no-progress --no-summary --words-only --unique 2>$null)) {
+foreach ($line in $cspellOutput) {
     $word = $line.Trim()
     if ($word) { $unknown += $word }
 }

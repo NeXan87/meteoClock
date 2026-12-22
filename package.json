@@ -1,0 +1,8 @@
+{
+  "name": "meteoclock-spellcheck",
+  "private": true,
+  "devDependencies": {
+    "@cspell/dict-ru_ru": "2.3.6",
+    "cspell": "10.7.0"
+  }
+}
