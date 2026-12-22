@@ -20,7 +20,7 @@ enum class Mode : uint8_t {
     // сервисные режимы (240+)
     TimeSet = 251,     // настройка времени и даты
     LED_Mode = 252,    // выбор режима LED
-    LED_Bright = 253,  // яркость LED (presets)
+    LED_Bright = 253,  // яркость LCD
     LED_Manual = 254,  // ручной режим LED
     Menu = 255         // главное меню
 };

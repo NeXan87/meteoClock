@@ -14,11 +14,11 @@ static uint8_t s_row4[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111
 static uint8_t s_row3[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111, 0b11111};
 static uint8_t s_row2[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111};
 static uint8_t s_row1[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111};
-static uint8_t s_lcdBright = 11;
+static uint8_t s_lcdBright = LCD_BRIGHT_AUTO;
 
 static void applyBrightness() {
   int brightness = LCD_BRIGHT_MIN;
-  if (s_lcdBright == 11) {
+  if (s_lcdBright == LCD_BRIGHT_AUTO) {
     brightness = LEDController::isDark() ? LCD_BRIGHT_MIN : LCD_BRIGHT_MAX;
   } else {
     brightness = static_cast<int>(s_lcdBright * s_lcdBright * 2.5);
@@ -34,6 +34,18 @@ static void applyBrightness() {
 
 void tick() {
   applyBrightness();
+}
+
+void setBrightness(uint8_t brightness) {
+  if (brightness > LCD_BRIGHT_LEVEL_MAX && brightness != LCD_BRIGHT_AUTO) {
+    s_lcdBright = LCD_BRIGHT_AUTO;
+    return;
+  }
+  s_lcdBright = brightness;
+}
+
+uint8_t getBrightness() {
+  return s_lcdBright;
 }
 
 void createCustomChars() {

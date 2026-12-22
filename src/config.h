@@ -31,6 +31,9 @@
 #define LED_BRIGHT_MIN               0     // минимальная яркость rgb-светодиода (0-255)
 #define LCD_BRIGHT_MAX               255   // максимальная яркость подсветки LCD
 #define LCD_BRIGHT_MIN               6     // минимальная яркость подсветки LCD
+#define LCD_BRIGHT_LEVEL_MIN         0     // минимальный уровень ручной яркости LCD
+#define LCD_BRIGHT_LEVEL_MAX         10    // максимальный уровень ручной яркости LCD
+#define LCD_BRIGHT_AUTO              11    // значение яркости LCD, означающее "авто"
 
 // ================= LED =================
 

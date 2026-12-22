@@ -196,13 +196,13 @@ static void drawMenu(UI::Mode mode) {
     LCD::setCursor(0, 0);
     drawLcdBrightness();
     LCD::print(":");
-    const uint8_t lcdBright = 11;
+    const uint8_t lcdBright = Display::getBrightness();
     LCD::setCursor(0, 1);
-    if (lcdBright == 11) {
-      LCD::print("ABTO");
+    if (lcdBright == LCD_BRIGHT_AUTO) {
+      LCD::print("ABTO   ");
     } else {
       LCD::printInt(static_cast<long>(lcdBright) * 10L);
-      LCD::print("%");
+      LCD::print("%   ");
     }
   }
 
@@ -233,6 +233,7 @@ void initClockSettings() {
   s_mainDisplayMode = static_cast<UI::MainDisplayMode>(EEPROM.read(EEPROM_MAIN_DISPLAY_ADDR));
   s_isBigDigitsEnabled = EEPROM.read(EEPROM_BIGDIG_ADDR) != 0U;
   LEDController::setBrightness(EEPROM.read(EEPROM_LED_BRIGHT_ADDR));
+  Display::setBrightness(EEPROM.read(EEPROM_LCD_BRIGHT_ADDR));
   LEDController::setMode(static_cast<LEDController::LEDBindMode>(EEPROM.read(EEPROM_LED_TYPE_ADDR)));
 }
 
@@ -278,6 +279,7 @@ void saveClockSettings() {
   EEPROM.write(EEPROM_MAIN_DISPLAY_ADDR, static_cast<uint8_t>(s_mainDisplayMode));
   EEPROM.write(EEPROM_BIGDIG_ADDR, static_cast<uint8_t>(s_isBigDigitsEnabled));
   EEPROM.write(EEPROM_LED_BRIGHT_ADDR, LEDController::getBrightness());
+  EEPROM.write(EEPROM_LCD_BRIGHT_ADDR, Display::getBrightness());
   EEPROM.write(EEPROM_LED_TYPE_ADDR, static_cast<uint8_t>(LEDController::getMode()));
   EEPROM.write(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
 }
@@ -296,6 +298,15 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       return false;
     }
 
+    if (mode == UI::Mode::LED_Bright) {
+      const uint8_t currentBrightness = Display::getBrightness();
+      const uint8_t nextBrightness =
+          currentBrightness == LCD_BRIGHT_AUTO ? LCD_BRIGHT_LEVEL_MIN : currentBrightness + 1U;
+      Display::setBrightness(nextBrightness);
+      s_podMode = nextBrightness;
+      return true;
+    }
+
     ++s_podMode;
     switch (mode) {
     case UI::Mode::LED_Mode:
@@ -304,7 +315,6 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       }
       LEDController::setMode(static_cast<LEDController::LEDBindMode>(s_podMode));
       break;
-    case UI::Mode::LED_Bright:
     case UI::Mode::LED_Manual:
       if (s_podMode > LED_PRESET_MAX) {
         s_podMode = 0;
