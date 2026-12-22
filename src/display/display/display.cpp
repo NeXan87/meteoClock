@@ -2,7 +2,7 @@
 
 #include "config.h"
 #include "drivers/lcd/lcd.h"
-#include "logic/led_controller/led_controller.h"
+#include "utils/light_sensor/light_sensor.h"
 
 namespace Display {
 
@@ -19,7 +19,7 @@ static uint8_t s_lcdBright = LCD_BRIGHT_AUTO;
 static void applyBrightness() {
   int brightness = LCD_BRIGHT_MIN;
   if (s_lcdBright == LCD_BRIGHT_AUTO) {
-    brightness = LEDController::isDark() ? LCD_BRIGHT_MIN : LCD_BRIGHT_MAX;
+    brightness = LightSensor::isDark() ? LCD_BRIGHT_MIN : LCD_BRIGHT_MAX;
   } else {
     brightness = static_cast<int>(s_lcdBright * s_lcdBright * 2.5);
   }

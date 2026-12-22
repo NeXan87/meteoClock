@@ -7,6 +7,7 @@
 #include "drivers/led/led.h"
 #include "drivers/mhz19/mhz19.h"
 #include "logic/rain_forecast/rain_forecast.h"
+#include "utils/light_sensor/light_sensor.h"
 
 namespace LEDController {
 
@@ -18,10 +19,6 @@ static uint8_t s_ledOn = 0;
 static bool s_isBlinking = false;
 static unsigned long s_lastBlink = 0;
 static AlertStatus s_alertStatus = AlertStatus::Normal;
-
-// Состояние гистерезиса автояркости.
-static bool s_isDark = false;
-static unsigned long s_brightTimer = 0;
 
 // Цвет для ручного режима.
 static bool s_isManualColor = false;
@@ -40,46 +37,24 @@ static void setIndicatorColor(uint8_t& r, uint8_t& g, uint8_t& b, IndicatorColor
   s_alertStatus = status;
 }
 
-/**
- * Проверка яркости по фоторезистору.
- * Вызывается каждые LED_BRIGHT_CHECK_INTERVAL_MS.
- */
-static void checkBrightness() {
-  const int photoValue = analogRead(PHOTO);
-
-  // Гистерезис сохраняет исходное состояние до уверенного пересечения порога.
-  if (s_isDark) {
-    if (photoValue > BRIGHT_THRESHOLD + BRIGHT_HYSTERESYS) {
-      s_isDark = false;
-    }
-  } else if (photoValue < BRIGHT_THRESHOLD - BRIGHT_HYSTERESYS) {
-    s_isDark = true;
+static void updateBrightness() {
+  if (!s_isAutoBrightness || !LightSensor::isReady()) {
+    return;
   }
 
-  if (s_isAutoBrightness) {
-    if (s_isDark) {
+  const bool isDark = LightSensor::isDark();
+  if (isDark) {
 #if (LED_MODE == 0)
-      s_ledOn = LED_BRIGHT_MIN;
+    s_ledOn = LED_BRIGHT_MIN;
 #else
-      s_ledOn = 255 - LED_BRIGHT_MIN;
+    s_ledOn = 255 - LED_BRIGHT_MIN;
 #endif
-    } else {
+  } else {
 #if (LED_MODE == 0)
-      s_ledOn = LED_BRIGHT_MAX;
+    s_ledOn = LED_BRIGHT_MAX;
 #else
-      s_ledOn = 255 - LED_BRIGHT_MAX;
+    s_ledOn = 255 - LED_BRIGHT_MAX;
 #endif
-    }
-  }
-  // В ручном режиме s_ledOn устанавливается в setBrightness().
-
-  if (DEBUG) {
-    Serial.print("photo=");
-    Serial.print(photoValue);
-    Serial.print(" isDark=");
-    Serial.print(s_isDark ? 1 : 0);
-    Serial.print(" ledOn=");
-    Serial.println(s_ledOn);
   }
 }
 
@@ -167,11 +142,7 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
 }
 
 void update() {
-  const unsigned long now = millis();
-  if (now - s_brightTimer >= LED_BRIGHT_CHECK_INTERVAL_MS) {
-    s_brightTimer = now;
-    checkBrightness();
-  }
+  updateBrightness();
 
   if (DEBUG) {
     Serial.print("LED update: brightness=");
@@ -210,10 +181,6 @@ void setBrightness(uint8_t brightness) {
 
 uint8_t getBrightness() {
   return s_isAutoBrightness ? LED_BRIGHT_AUTO : s_brightness;
-}
-
-bool isDark() {
-  return s_isDark;
 }
 
 LEDBindMode getMode() {
