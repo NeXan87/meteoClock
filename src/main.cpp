@@ -54,16 +54,17 @@ void loop() {
     Button::tick();
     UI::tick();
     TimeSet::updateTimeSet();
-    LEDController::update();
-    Display::tick();
 
     if (now - sensorsTimer >= SENS_TIME) {
         sensorsTimer = now;
         BME280::update();
     }
     RainForecast::updateRainForecast();
-
     PlotData::updatePlotData();
+
+    LEDController::update();
+    Display::tick();
+
     if (UI::currentMode() == static_cast<uint8_t>(UI::Mode::Clock)) {
 #if (CO2_SENSOR == 1)
         const int co2 = MHZ19::getCO2();
