@@ -10,6 +10,7 @@
 #include "ui/enums.h"
 #include "ui/plot_display/plot_display.h"
 #include "ui/time_set/time_set.h"
+#include "ui/main_display/main_display.h"
 
 namespace UI {
 
@@ -31,8 +32,7 @@ void tick() {
     if (!TimeSet::isTimeSetActive()) {
       mode = Mode::Clock;
       Display::clear();
-      Display::resetState();
-      Display::drawSensors();
+      MainDisplay::resetState();
       return;
     }
 
@@ -40,8 +40,7 @@ void tick() {
     if (!TimeSet::isTimeSetActive()) {
       mode = Mode::Clock;
       Display::clear();
-      Display::resetState();
-      Display::drawSensors();
+      MainDisplay::resetState();
       return;
     }
 
@@ -83,8 +82,7 @@ void tick() {
   if (isChanged) {
     if (mode == Mode::Clock) {
       Display::clear();
-      Display::resetState();
-      Display::drawSensors();
+      MainDisplay::resetState();
     } else if (mode == Mode::TimeSet) {
       Display::clear();
       timeSetBlinkState = RTC::isDotOn();

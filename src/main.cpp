@@ -12,6 +12,8 @@
 #include "led/led-controller.h"
 #include "logic/rain_forecast/rain_forecast.h"
 #include "logic/plot_data/plot_data.h"
+#include "ui/clock_settings/clock_settings.h"
+#include "ui/main_display/main_display.h"
 #include "ui/time_set/time_set.h"
 #include "ui/ui.h"
 
@@ -61,4 +63,15 @@ void loop() {
     RainForecast::updateRainForecast();
 
     PlotData::updatePlotData();
+    if (UI::currentMode() == static_cast<uint8_t>(UI::Mode::Clock)) {
+#if (CO2_SENSOR == 1)
+        const int co2 = MHZ19::getCO2();
+#else
+        const int co2 = 0;
+#endif
+        MainDisplay::draw(BME280::getTemp() + TEMP_OFFSET, static_cast<int>(BME280::getHumidity()),
+                          static_cast<int>(BME280::getPres()), co2,
+                          RainForecast::getRainForecast(), RTC::getHours(), RTC::getMinutes(),
+                          ClockSettings::getMainDisplayMode(), ClockSettings::isBigDigitsEnabled(), RTC::isDotOn());
+    }
 }

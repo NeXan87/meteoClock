@@ -4,9 +4,6 @@
 #include <RTClib.h>
 
 #include "config.h"
-#include "display/display.h"  // для обновления экрана при необходимости
-#include "ui/enums.h"
-#include "ui/ui.h"
 
 namespace RTC {
 
@@ -44,10 +41,6 @@ void tick() {
         hrs = 0;
       }
     }
-  }
-  // всегда обновляем экран, если мы на главном режиме
-  if (UI::currentMode() == static_cast<uint8_t>(UI::Mode::Clock)) {
-    Display::drawSensors();
   }
 }
 

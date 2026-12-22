@@ -1,7 +1,7 @@
-#include "logic/clock_display/clock_display.h"
+#include "ui/clock_display/clock_display.h"
 
 #include "config.h"
-#include "display/display.h"
+#include "display/display_digits.h"
 #include "drivers/lcd.h"
 
 #ifndef CHAR_DOT_BIG
@@ -35,10 +35,10 @@ void drawClock(int hours, int minutes, UI::MainDisplayMode mode, bool isBigDigit
   if (isModeChanged || hours != s_previousHours || minutes != s_previousMinutes) {
     if (isMainTimeMode) {
       if (hours <= 23 && minutes <= 59) {
-        Display::drawDigit(hours / 10, 0, 0);
-        Display::drawDigit(hours % 10, 4, 0);
-        Display::drawDigit(minutes / 10, 8, 0);
-        Display::drawDigit(minutes % 10, 12, 0);
+        DisplayDigits::drawDigit(hours / 10, 0, 0, isBigDigits);
+        DisplayDigits::drawDigit(hours % 10, 4, 0, isBigDigits);
+        DisplayDigits::drawDigit(minutes / 10, 8, 0, isBigDigits);
+        DisplayDigits::drawDigit(minutes % 10, 12, 0, isBigDigits);
       }
     } else {
       LCD::setCursor(LCD_PLOT_COLUMN, 3);
