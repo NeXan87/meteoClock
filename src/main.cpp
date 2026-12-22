@@ -33,6 +33,7 @@ void setup() {
     RainForecast::initRainForecast();
     LED::init();
     LCD::init();
+    Display::createCustomChars();
     RTC::init();
     PlotData::initPlotData();
     UI::init();

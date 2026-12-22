@@ -3,8 +3,6 @@
 #include <LiquidCrystal_I2C.h>
 #include <stdarg.h>
 
-#include "display/display.h"
-
 namespace LCD {
 
 static LiquidCrystal_I2C lcd(DISPLAY_ADDR, LCD_COLS, LCD_ROWS);
@@ -17,7 +15,6 @@ void init() {
     lcd.clear();
     pinMode(BACKLIGHT, OUTPUT);
     analogWrite(BACKLIGHT, LCD_BRIGHT_MAX);
-    Display::createCustomChars();
     if (DEBUG) {
         Serial.println("Display::init called");
         lcd.clear();
