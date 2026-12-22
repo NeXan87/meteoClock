@@ -9,20 +9,10 @@
 #include "drivers/mhz19.h"
 #include "drivers/rtc.h"         // для времени
 #include "led/led-controller.h"  // для яркости LED в меню
+#include "logic/clock_display/clock_display.h"
 #include "logic/rain_forecast/rain_forecast.h"
 #include "ui/enums.h"
 #include "ui/ui.h"
-
-// character codes
-#ifndef CHAR_DOT_BIG
-#define CHAR_DOT_BIG 223
-#endif
-#ifndef CHAR_SPACE
-#define CHAR_SPACE 32
-#endif
-#ifndef CHAR_COLON_ALT
-#define CHAR_COLON_ALT 58
-#endif
 
 using UI::MainDisplayMode;
 
@@ -48,9 +38,6 @@ struct DisplayState {
     int pres = -1;
     int co2 = -1;
     int rain = -1;
-    int hours = -1;
-    int minutes = -1;
-    bool dotOn = false;
     uint8_t mode0scr = 255;
     bool isBigDigits = false;
     bool initialized = false;
@@ -96,6 +83,7 @@ void tick() {
 
 void resetState() {
     prevState = DisplayState();  // сброс состояния для крупного режима
+    ClockDisplay::resetState();
 }
 
 void createCustomChars() {
@@ -126,11 +114,11 @@ void loadPlotChars() {
 void clear() {
     LCD::clear();
     prevState = DisplayState();  // сброс состояния
+    ClockDisplay::resetState();
 }
 
 // главная функция, выводящая все показания на экран
 // предварительные объявления вспомогательных функций, используемых ниже
-static void drawClock(int hours, int minutes, int x, int y);
 static void drawTemp(float dispTemp, int x, int y);
 static void drawHum(int dispHum, int x, int y);
 static void drawPPM(int dispCO2, int x, int y);
@@ -168,6 +156,7 @@ void drawSensors() {
     // при смене режима сбрасываем prevState для корректного сравнения
     if (forceRedraw) {
         prevState = DisplayState();
+        ClockDisplay::resetState();
     }
 
     // вывод для LCD2004
@@ -247,39 +236,7 @@ void drawSensors() {
         prevState.rain = dispRain;
     }
 
-    if (hrs != prevState.hours || mins != prevState.minutes) {
-        if (mode0scr != MainDisplayMode::Time) {
-            LCD::setCursor(LCD_PLOT_COLUMN, 3);
-            if (hrs / 10 == 0) LCD::print("0");
-            LCD::printInt(hrs);
-            LCD::print(":");
-            if (mins / 10 == 0) LCD::print("0");
-            LCD::printInt(mins);
-        } else {
-            drawClock(hrs, mins, 0, 0);
-        }
-
-        prevState.hours = hrs;
-        prevState.minutes = mins;
-    }
-
-    // мигающие точки между цифрами
-    byte code = RTC::isDotOn() ? CHAR_DOT_BIG : CHAR_SPACE;
-    if (forceRedraw || code != (prevState.dotOn ? CHAR_DOT_BIG : CHAR_SPACE)) {
-        if (mode0scr == MainDisplayMode::Time) {
-            if (isBig) LCD::setCursor(7, 2);
-            else LCD::setCursor(7, 0);
-            LCD::write(code);
-            LCD::setCursor(7, 1);
-            LCD::write(code);
-        } else {
-            if (code == CHAR_DOT_BIG) code = CHAR_COLON_ALT;
-            LCD::setCursor(LCD_PLOT_COLUMN + 2, 3);
-            LCD::write(code);
-        }
-
-        prevState.dotOn = RTC::isDotOn();
-    }
+    ClockDisplay::drawClock(hrs, mins, mode0scr, isBig, RTC::isDotOn());
 
     prevState.mode0scr = static_cast<uint8_t>(mode0scr);
     prevState.isBigDigits = isBig;
@@ -665,12 +622,8 @@ static void drawDig(int dig, int x, int y) {
     }
 }
 
-static void drawClock(int hours, int minutes, int x, int y) {
-    if (hours > 23 || minutes > 59) return;
-    drawDig(hours / 10, x, y);
-    drawDig(hours % 10, x + 4, y);
-    drawDig(minutes / 10, x + 8, y);
-    drawDig(minutes % 10, x + 12, y);
+void drawDigit(int digit, int x, int y) {
+    drawDig(digit, x, y);
 }
 
 static void drawTemp(float dispTemp, int x, int y) {
