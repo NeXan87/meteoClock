@@ -1,0 +1,131 @@
+{
+ // Запуск служебных скриптов проекта через GUI:
+ //   Ctrl+Shift+P -> "Tasks: Run Task" (Задачи: Запустить задачу),
+ //   либо Terminal -> "+ -> Run Task...", либо кнопки в строке статуса
+ //   (расширение Task Buttons).
+ //
+ // Оболочка задач явно задана как cmd.exe: задачи type: shell выполняются
+ // в терминале по умолчанию (например, Git Bash), который не запускает
+ // .cmd-файлы и не понимает обратные слэши в путях. С cmd.exe задачи
+ // работают независимо от выбранного в VS Code терминала.
+ "version": "2.0.0",
+ "tasks": [
+  {
+   // Сборка прошивки для целевой платы Arduino Nano.
+   "label": "Прошивка: собрать",
+   "type": "shell",
+   "command": "pio",
+   "args": ["run", "-e", "nanoatmega328"],
+   "options": {
+    "cwd": "${workspaceFolder}",
+    "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+   },
+   "group": "build",
+   "icon": { "id": "tools", "color": "terminal.ansiBlue" },
+   "problemMatcher": []
+  },
+  {
+   // Загрузка собранной прошивки на плату.
+   "label": "Прошивка: загрузить",
+   "type": "shell",
+   "command": "pio",
+   "args": ["run", "-e", "nanoatmega328", "--target", "upload"],
+   "options": {
+    "cwd": "${workspaceFolder}",
+    "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+   },
+   "group": "build",
+   "icon": { "id": "arrow-up", "color": "terminal.ansiGreen" },
+   "problemMatcher": []
+  },
+  {
+   // Открывает последовательный монитор на скорости из platformio.ini.
+   "label": "Порт: открыть монитор",
+   "type": "shell",
+   "command": "pio",
+   "args": ["device", "monitor", "-e", "nanoatmega328"],
+   "options": {
+    "cwd": "${workspaceFolder}",
+    "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+   },
+   "icon": { "id": "plug", "color": "terminal.ansiBlue" },
+   "problemMatcher": []
+  },
+  {
+   // Сначала загружает прошивку, затем открывает последовательный порт.
+   "label": "Прошивка: загрузить и открыть порт",
+   "dependsOn": ["Прошивка: загрузить", "Порт: открыть монитор"],
+   "dependsOrder": "sequence",
+   "icon": { "id": "rocket", "color": "terminal.ansiGreen" },
+   "problemMatcher": []
+  },
+  {
+   // Сборка руководства: docs/руководство_по_эксплуатации.docx
+   "label": "Документация: собрать руководство (docx)",
+   "type": "shell",
+   "command": "python",
+   "args": ["scripts\\build_manual.py"],
+   "options": {
+    "cwd": "${workspaceFolder}",
+    "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+   },
+   "group": "build",
+   "icon": { "id": "book", "color": "terminal.ansiBlue" },
+   "problemMatcher": []
+  },
+  {
+   // Сборка печатной брошюры A5 (нужен готовый docx + MS Word + pywin32/pypdf)
+   "label": "Документация: собрать брошюру A5 (pdf)",
+   "type": "shell",
+   "command": "python",
+   "args": ["scripts\\build_booklet.py"],
+   "options": {
+    "cwd": "${workspaceFolder}",
+    "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+   },
+   "group": "build",
+   "icon": { "id": "file-pdf", "color": "terminal.ansiBlue" },
+   "problemMatcher": []
+  },
+  {
+   // Полная проверка src/ через clang-tidy (обёртка над lint.ps1)
+   "label": "Проверка кода: clang-tidy (lint)",
+   "type": "shell",
+   "command": "scripts\\lint.cmd",
+   "options": {
+    "cwd": "${workspaceFolder}",
+    "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+   },
+   "group": "test",
+   "icon": { "id": "shield", "color": "terminal.ansiYellow" },
+   "problemMatcher": []
+  },
+  {
+   // Перегенерация compile_commands.json + перезапуск clangd
+   "label": "clangd: обновить базу компиляции",
+   "type": "shell",
+   "command": "scripts\\update_compiledb.cmd",
+   "options": {
+    "cwd": "${workspaceFolder}",
+    "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+   },
+   "group": "build",
+   "icon": { "id": "refresh", "color": "terminal.ansiGreen" },
+   "problemMatcher": []
+  },
+  {
+   // Автопополнение словаря орфографии: собирает все слова, которые
+   // cspell подчёркивает как "Unknown word", в .vscode/cspell-project-dict.txt
+   "label": "Орфография: добавить слова в словарь (cspell)",
+   "type": "shell",
+   "command": "scripts\\update_cspell_dict.cmd",
+   "options": {
+    "cwd": "${workspaceFolder}",
+    "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+   },
+   "group": "build",
+   "icon": { "id": "check-all", "color": "terminal.ansiGreen" },
+   "problemMatcher": []
+  }
+ ]
+}
