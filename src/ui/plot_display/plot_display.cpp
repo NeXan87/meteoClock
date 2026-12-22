@@ -3,8 +3,8 @@
 #include <Arduino.h>
 
 #include "config.h"
-#include "display/display.h"
-#include "drivers/lcd.h"
+#include "display/display/display.h"
+#include "drivers/lcd/lcd.h"
 #include "logic/plot_data/plot_data.h"
 #include "ui/clock_settings/clock_settings.h"
 

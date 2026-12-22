@@ -1,7 +1,7 @@
-#include "display/display.h"
+#include "display/display/display.h"
 
 #include "config.h"
-#include "drivers/lcd.h"
+#include "drivers/lcd/lcd.h"
 #include "logic/led_controller/led_controller.h"
 
 namespace Display {

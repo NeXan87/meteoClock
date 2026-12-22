@@ -1,4 +1,4 @@
-#include "drivers/lcd.h"
+#include "drivers/lcd/lcd.h"
 
 #include <LiquidCrystal_I2C.h>
 #include <stdarg.h>

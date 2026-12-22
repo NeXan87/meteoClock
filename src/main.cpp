@@ -2,20 +2,20 @@
 #include <EEPROM.h>
 
 #include "config.h"
-#include "display/display.h"
-#include "drivers/bme280.h"
-#include "drivers/button.h"
-#include "drivers/lcd.h"
-#include "drivers/led.h"
-#include "drivers/mhz19.h"
-#include "drivers/rtc.h"
+#include "display/display/display.h"
+#include "drivers/bme280/bme280.h"
+#include "drivers/button/button.h"
+#include "drivers/lcd/lcd.h"
+#include "drivers/led/led.h"
+#include "drivers/mhz19/mhz19.h"
+#include "drivers/rtc/rtc.h"
 #include "logic/led_controller/led_controller.h"
 #include "logic/rain_forecast/rain_forecast.h"
 #include "logic/plot_data/plot_data.h"
 #include "ui/clock_settings/clock_settings.h"
 #include "ui/main_display/main_display.h"
 #include "ui/time_set/time_set.h"
-#include "ui/ui.h"
+#include "ui/ui/ui.h"
 
 // таймеры
 static unsigned long sensorsTimer = 0;

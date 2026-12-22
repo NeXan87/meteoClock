@@ -1,4 +1,4 @@
-#include "drivers/mhz19.h"
+#include "drivers/mhz19/mhz19.h"
 
 #if (CO2_SENSOR == 1)
 

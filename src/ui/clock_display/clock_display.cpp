@@ -1,8 +1,8 @@
 #include "ui/clock_display/clock_display.h"
 
 #include "config.h"
-#include "display/display_digits.h"
-#include "drivers/lcd.h"
+#include "display/display_digits/display_digits.h"
+#include "drivers/lcd/lcd.h"
 
 #ifndef CHAR_DOT_BIG
 #define CHAR_DOT_BIG 223

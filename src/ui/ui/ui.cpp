@@ -1,11 +1,11 @@
-#include "ui/ui.h"
+#include "ui/ui/ui.h"
 
 #include <Arduino.h>
 
 #include "config.h"
-#include "display/display.h"
-#include "drivers/button.h"
-#include "drivers/rtc.h"
+#include "display/display/display.h"
+#include "drivers/button/button.h"
+#include "drivers/rtc/rtc.h"
 #include "ui/clock_settings/clock_settings.h"
 #include "ui/enums.h"
 #include "ui/plot_display/plot_display.h"

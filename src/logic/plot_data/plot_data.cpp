@@ -5,8 +5,8 @@
 #include <string.h>
 
 #include "config.h"
-#include "drivers/bme280.h"
-#include "drivers/mhz19.h"
+#include "drivers/bme280/bme280.h"
+#include "drivers/mhz19/mhz19.h"
 
 namespace PlotData {
 

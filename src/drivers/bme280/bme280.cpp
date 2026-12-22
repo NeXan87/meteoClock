@@ -1,4 +1,4 @@
-#include "drivers/bme280.h"
+#include "drivers/bme280/bme280.h"
 
 #include <Arduino.h>
 #include <Wire.h>

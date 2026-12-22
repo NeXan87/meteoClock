@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 #include "config.h"
-#include "drivers/bme280.h"
+#include "drivers/bme280/bme280.h"
 
 namespace RainForecast {
 

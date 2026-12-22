@@ -2,8 +2,8 @@
 
 #include <stdint.h>
 
-#include "drivers/button.h"
-#include "drivers/rtc.h"
+#include "drivers/button/button.h"
+#include "drivers/rtc/rtc.h"
 
 namespace TimeSet {
 

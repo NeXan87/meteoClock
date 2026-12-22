@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-#include "drivers/button.h"
+#include "drivers/button/button.h"
 #include "ui/enums.h"
 
 namespace ClockSettings {

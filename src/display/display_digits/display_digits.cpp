@@ -1,8 +1,8 @@
-#include "display/display_digits.h"
+#include "display/display_digits/display_digits.h"
 
 #include <Arduino.h>
 
-#include "drivers/lcd.h"
+#include "drivers/lcd/lcd.h"
 
 namespace DisplayDigits {
 

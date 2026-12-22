@@ -3,9 +3,9 @@
 #include <Arduino.h>
 
 #include "config.h"
-#include "drivers/bme280.h"
-#include "drivers/led.h"
-#include "drivers/mhz19.h"
+#include "drivers/bme280/bme280.h"
+#include "drivers/led/led.h"
+#include "drivers/mhz19/mhz19.h"
 #include "logic/rain_forecast/rain_forecast.h"
 
 namespace LEDController {

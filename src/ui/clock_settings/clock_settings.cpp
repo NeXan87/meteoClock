@@ -3,9 +3,9 @@
 #include <EEPROM.h>
 
 #include "config.h"
-#include "display/custom-chars.h"
-#include "display/display.h"
-#include "drivers/lcd.h"
+#include "display/custom_chars/custom_chars.h"
+#include "display/display/display.h"
+#include "drivers/lcd/lcd.h"
 #include "logic/led_controller/led_controller.h"
 #include "ui/time_set/time_set.h"
 

@@ -3,9 +3,9 @@
 #include <Arduino.h>
 
 #include "config.h"
-#include "display/custom-chars.h"
-#include "drivers/lcd.h"
-#include "drivers/rtc.h"
+#include "display/custom_chars/custom_chars.h"
+#include "drivers/lcd/lcd.h"
+#include "drivers/rtc/rtc.h"
 
 namespace TimeSet {
 

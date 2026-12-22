@@ -3,8 +3,8 @@
 #include <Arduino.h>
 
 #include "config.h"
-#include "display/display_digits.h"
-#include "drivers/lcd.h"
+#include "display/display_digits/display_digits.h"
+#include "drivers/lcd/lcd.h"
 #include "ui/clock_display/clock_display.h"
 
 namespace MainDisplay {
