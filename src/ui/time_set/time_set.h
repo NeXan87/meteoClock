@@ -15,12 +15,6 @@ enum class TimeSetField : uint8_t {
   YEAR      ///< Year field.
 };
 
-struct TimeSetValues {
-  uint8_t hours;
-  uint8_t minutes;
-  RTC::CalendarDate date;
-};
-
 /// Начинает редактирование времени и даты с текущих значений RTC.
 void startTimeSet();
 
@@ -34,10 +28,8 @@ void updateTimeSet();
 /// Возвращает true, пока редактор времени и даты активен.
 bool isTimeSetActive();
 
-/// Возвращает редактируемую копию времени и даты.
-TimeSetValues getTimeSetValues();
-
-/// Возвращает выбранное поле редактора.
-TimeSetField getTimeSetField();
+/// Отрисовывает редактор даты и времени с мигающим выбранным полем.
+/// @param isBlinkOn true, когда выбранное поле должно отображаться.
+void draw(bool isBlinkOn);
 
 }  // namespace TimeSet

@@ -6,7 +6,7 @@
 #include "display/display.h"
 #include "drivers/lcd.h"
 #include "logic/plot_data/plot_data.h"
-#include "ui/ui.h"
+#include "ui/clock_settings/clock_settings.h"
 
 namespace PlotDisplay {
 
@@ -21,7 +21,7 @@ static void drawPlot(int row, int width, int height, int min_val, int max_val, c
 
   // Меняем пределы графика на фактические значения и отображаем индикатор режима шкалы.
   LCD::setCursor(LCD_PLOT_COLUMN, 0);
-  if ((UI::getMaxOnData() & (1 << (stretch - 1))) > 0) {
+  if ((ClockSettings::getMaxOnData() & (1U << (stretch - 1))) > 0U) {
     max_val = max_value;
     min_val = min_value;
     LCD::write(0b01011110);

@@ -1,0 +1,56 @@
+#pragma once
+
+#include <stdint.h>
+
+#include "drivers/button.h"
+#include "ui/enums.h"
+
+namespace ClockSettings {
+
+/// Загружает настройки отображения и графиков из EEPROM.
+void initClockSettings();
+
+/// Возвращает маску графиков, использующих автоматический масштаб.
+uint16_t getMaxOnData();
+
+/// Возвращает маску видимости графиков.
+uint16_t getVisibleData();
+
+/// Возвращает выбранный режим крупного отображения.
+UI::MainDisplayMode getMainDisplayMode();
+
+/// Возвращает true, если включено отображение крупными цифрами.
+bool isBigDigitsEnabled();
+
+/// Устанавливает режим крупного отображения.
+/// @param mode Новый режим отображения.
+void setMainDisplayMode(UI::MainDisplayMode mode);
+
+/// Переключает видимость графика по индексу.
+/// @param index Индекс бита в маске видимости.
+void toggleGraphVisibility(uint8_t index);
+
+/// Переключает автоматический масштаб графика по индексу.
+/// @param index Индекс бита в маске масштаба.
+void toggleGraphScale(uint8_t index);
+
+/// Инвертирует режим крупных цифр и сразу сохраняет его в EEPROM.
+void toggleBigDigits();
+
+/// Сохраняет настройки экрана, графиков и индикатора в EEPROM.
+void saveClockSettings();
+
+/// Входит в меню настроек с выбранным пунктом яркости индикатора.
+void openMenu();
+
+/// Обрабатывает событие кнопки в меню или экране настроек.
+/// @param event Распознанное событие кнопки.
+/// @param mode Текущий режим UI; изменяется при переходе или выходе из настроек.
+/// @return true, если состояние настроек изменилось и экран нужно обновить.
+bool handleEvent(Button::Event event, UI::Mode& mode);
+
+/// Отрисовывает меню настроек или один из его экранов.
+/// @param mode Текущий режим UI.
+void draw(UI::Mode mode);
+
+}  // namespace ClockSettings

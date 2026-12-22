@@ -8,9 +8,10 @@
 #include "drivers/lcd.h"
 #include "drivers/mhz19.h"
 #include "drivers/rtc.h"         // для времени
-#include "led/led-controller.h"  // для яркости LED в меню
+#include "led/led-controller.h"  // для автояркости подсветки
 #include "logic/clock_display/clock_display.h"
 #include "logic/rain_forecast/rain_forecast.h"
+#include "ui/clock_settings/clock_settings.h"
 #include "ui/enums.h"
 #include "ui/ui.h"
 
@@ -123,10 +124,6 @@ static void drawTemp(float dispTemp, int x, int y);
 static void drawHum(int dispHum, int x, int y);
 static void drawPPM(int dispCO2, int x, int y);
 static void drawPres(int dispPres, int x, int y);
-static void drawIndicatorMode();
-static void drawBridLCD();
-static void drawBridLED();
-
 static void loadClock();
 void drawSensors() {
     // каждый раз обновляем кастомные символы для часов/цифр
@@ -145,8 +142,8 @@ void drawSensors() {
     int hrs = RTC::getHours();
     int mins = RTC::getMinutes();
 
-    MainDisplayMode mode0scr = static_cast<MainDisplayMode>(UI::getMode0Scr());
-    bool isBig = UI::isBigDigits();
+    MainDisplayMode mode0scr = ClockSettings::getMainDisplayMode();
+    bool isBig = ClockSettings::isBigDigitsEnabled();
 
     // проверка на первую инициализацию или смену режима
     bool forceRedraw = !prevState.initialized ||
@@ -243,280 +240,6 @@ void drawSensors() {
     prevState.initialized = true;
 }
 
-// предыдущее значение podMode для отрисовки меню
-static uint8_t menuPrevPodMode = 255;
-static uint8_t menuPrevMode = 255;  // для отслеживания входа в меню
-
-void drawMenu(uint8_t mode, uint8_t podMode, int visOnData) {
-    // создаём русские символы при входе в меню или смене podMode
-    if (menuPrevMode != mode || menuPrevPodMode != podMode) {
-        clear();
-        menuPrevPodMode = podMode;
-        menuPrevMode = mode;
-    }
-
-    // главное меню (mode == Mode::Menu)
-    if (mode == 255) {
-        LCD::setCursor(0, 0);
-        // НАСТРОЙКИ
-        LCD::print("HACTPO");
-        LCD::write(RUS.J);
-        LCD::print("K");
-        LCD::write(RUS.I);
-
-        if (podMode >= 6 && podMode <= 17) {
-            LCD::print(" ");
-        } else {
-            LCD::print(":");
-        }
-
-        LCD::setCursor(0, 1);
-        switch (podMode) {
-            case 1:
-                // СОХРАНИТЬ
-                LCD::print("COXPAH");
-                LCD::write(RUS.I);
-                LCD::print("T");
-                LCD::write(RUS.sft);
-                break;
-            case 2:
-                // ВЫХОД
-                LCD::print("B");
-                LCD::write(RUS.Y);
-                LCD::print("XO");
-                LCD::write(RUS.D);
-                break;
-            case 3:
-                // ЯРК.ИНДИКАТОРА
-                drawBridLED();
-                break;
-            case 4:
-                // ЯРК.ЭКРАНА
-                drawBridLCD();
-                break;
-            case 5:
-                // РЕЖ.ИНДИКАТОРА
-                drawIndicatorMode();
-                break;
-            case TIME_SET_MENU_PODMODE:
-                LCD::print("BPEM");
-                LCD::write(RUS.YA);
-                LCD::print(" / ");
-                LCD::write(RUS.D);
-                LCD::print("ATA");
-                break;
-        }
-
-        if (podMode >= 6 && podMode <= 17) {
-            LCD::setCursor(10, 0);
-
-            // ГРАФИКОВ
-            LCD::write(RUS.G);
-            LCD::print("PA");
-            LCD::write(RUS.F);
-            LCD::write(RUS.I);
-            LCD::print("KOB:");
-
-            LCD::setCursor(0, 1);
-            // CO2
-            if ((3 & (1 << (podMode - 6))) != 0) {
-                LCD::print("CO2,ppm");
-            }
-
-            // Влажность
-            if ((12 & (1 << (podMode - 6))) != 0) {
-                // ВЛ,%
-                LCD::print("B");
-                LCD::write(RUS.L);
-                LCD::print(",% ");
-            }
-
-            // Температура
-            if ((48 & (1 << (podMode - 6))) != 0) {
-                LCD::print("t,");
-                LCD::write(239);
-                LCD::print("C");
-            }
-
-            // Давление
-            if ((192 & (1 << (podMode - 6))) != 0) {
-#if CO2_SENSOR == 1
-                LCD::print("p,rain ");
-#else
-                LCD::print("p,mmPT ");
-#endif
-            }
-
-            // Часы/дни
-            if ((1365 & (1 << (podMode - 6))) != 0) {
-                LCD::setCursor(9, 1);
-                // ЧАС:
-                LCD::write(RUS.CH);
-                LCD::print("AC:");
-            } else {
-                // ДЕНЬ:
-                LCD::setCursor(9, 1);
-                LCD::write(RUS.D);
-                LCD::print("EH");
-                LCD::write(RUS.sft);
-                LCD::print(":");
-            }
-
-            // Вкл/выкл
-            if ((visOnData & (1 << (podMode - 6))) != 0) {
-                // ВКЛ
-                LCD::print("BK");
-                LCD::write(RUS.L);
-                LCD::print("  ");
-            } else {
-                // ОТКЛ
-                LCD::print("OTK");
-                LCD::write(RUS.L);
-            }
-        }
-    }
-
-    // режим индикатора (mode == Mode::LED_Mode)
-    if (mode == 252) {
-        LCD::setCursor(0, 0);
-        drawIndicatorMode();
-        LCD::print(":");
-        LCD::setCursor(0, 1);
-        switch (podMode) {
-            case 0:
-                LCD::print("CO2   ");
-                break;
-            case 1:
-                // ВЛАЖНОСТЬ
-                LCD::print("B");
-                LCD::write(RUS.L);
-                LCD::print("A");
-                LCD::write(RUS.ZH);
-                LCD::print("HOCT");
-                LCD::write(RUS.sft);
-                break;
-            case 2:
-                // ТЕМПЕРАТУРА
-                LCD::print("TEM");
-                LCD::write(RUS.P);
-                LCD::print("EPAT");
-                LCD::write(RUS.U);
-                LCD::print("PA");
-                break;
-            case 3:
-                // ОСАДКИ
-                LCD::print("OCA");
-                LCD::write(RUS.D);
-                LCD::print("K");
-                LCD::write(RUS.I);
-                break;
-            case 4:
-                // ДАВЛЕНИЕ
-                LCD::write(RUS.D);
-                LCD::print("AB");
-                LCD::write(RUS.L);
-                LCD::print("EH");
-                LCD::write(RUS.I);
-                LCD::print("E");
-                break;
-        }
-    }
-
-    // яркость экрана (mode == Mode::LED_Bright)
-    if (mode == 253) {
-        LCD::setCursor(0, 0);
-        drawBridLCD();
-        LCD::print(":");
-        // значение яркости нужно получить из LED модуля
-        uint8_t lcdBright = 11;  // заглушка, нужно передавать параметром
-        LCD::setCursor(0, 1);
-        if (lcdBright == 11) {
-            LCD::print("ABTO");
-        } else {
-            LCD::printf("%u%%", lcdBright * 10);
-        }
-    }
-
-    // яркость индикатора (mode == Mode::LED_Manual)
-    if (mode == 254) {
-        LCD::setCursor(0, 0);
-        drawBridLED();
-        LCD::print(":");
-        uint8_t ledBright = LEDController::getBrightness();
-        LCD::setCursor(0, 1);
-        if (ledBright == 11) {
-            LCD::print("ABTO");
-        } else {
-            LCD::printf("%u%%", ledBright * 10);
-        }
-    }
-}
-
-static void printTwoDigits(uint8_t value) {
-    if (value < 10U) LCD::print("0");
-    LCD::printInt(value);
-}
-
-void drawTimeDate(const TimeSet::TimeSetValues& values, TimeSet::TimeSetField field, bool blinkOn) {
-    LCD::setCursor(0, 0);
-    LCD::print("HACTPO");
-    LCD::write(RUS.J);
-    LCD::print("KA BPEMEH");
-    LCD::write(RUS.I);
-    LCD::print("   ");
-
-    LCD::setCursor(0, 1);
-    LCD::print("BPEM");
-    LCD::write(RUS.YA);
-    LCD::print(": ");
-    if (field == TimeSet::TimeSetField::HOURS && !blinkOn) {
-        LCD::print("  ");
-    } else {
-        printTwoDigits(values.hours);
-    }
-    LCD::print(":");
-    if (field == TimeSet::TimeSetField::MINUTES && !blinkOn) {
-        LCD::print("  ");
-    } else {
-        printTwoDigits(values.minutes);
-    }
-    LCD::print("        ");
-
-    LCD::setCursor(0, 2);
-    LCD::write(RUS.D);
-    LCD::print("ATA: ");
-    if (field == TimeSet::TimeSetField::DAY && !blinkOn) {
-        LCD::print("  ");
-    } else {
-        printTwoDigits(values.date.day);
-    }
-    LCD::print(".");
-    if (field == TimeSet::TimeSetField::MONTH && !blinkOn) {
-        LCD::print("  ");
-    } else {
-        printTwoDigits(values.date.month);
-    }
-    LCD::print(".");
-    if (field == TimeSet::TimeSetField::YEAR && !blinkOn) {
-        LCD::print("    ");
-    } else {
-        LCD::printInt(values.date.year / 100U);
-        printTwoDigits(static_cast<uint8_t>(values.date.year % 100U));
-    }
-    LCD::print("    ");
-
-    LCD::setCursor(0, 3);
-    LCD::print("1:+ 2:- U");
-    LCD::write(RUS.D);
-    LCD::print("EP");
-    LCD::write(RUS.ZH);
-    LCD::print(":");
-    LCD::write(RUS.D);
-    LCD::print("A");
-    LCD::write(RUS.L);
-    LCD::print("EE ");
-}
-
 // вспомогательные функции, перенесённые из оригинального скетча
 // котируются static, потому что используются только внутри Display.cpp
 
@@ -534,7 +257,7 @@ static void digSeg(int x, int y, int z1, int z2, int z3, int z4, int z5, int z6)
 }
 
 static void drawDig(int dig, int x, int y) {
-    bool isBig = UI::isBigDigits();
+    bool isBig = ClockSettings::isBigDigitsEnabled();
     if (isBig) {
         switch (dig) {
             case 0:
@@ -633,7 +356,7 @@ static void drawTemp(float dispTemp, int x, int y) {
     drawDig(static_cast<int>(dispTemp) % 10, x + 4, y);
     drawDig(static_cast<int>(dispTemp * 10.0f) % 10, x + 9, y);
 
-    if (UI::isBigDigits()) {
+    if (ClockSettings::isBigDigitsEnabled()) {
         LCD::setCursor(static_cast<uint8_t>(x + 7), static_cast<uint8_t>(y + 3));
         LCD::write(1);  // десятичная точка
     } else {
@@ -650,7 +373,7 @@ static void drawHum(int dispHum, int x, int y) {
     if ((dispHum % 100) / 10 == 0) drawDig(0, x + 4, y);
     else drawDig(dispHum / 10, x + 4, y);
     drawDig(static_cast<int>(dispHum) % 10, x + 8, y);
-    if (UI::isBigDigits()) {
+    if (ClockSettings::isBigDigitsEnabled()) {
         LCD::setCursor(static_cast<uint8_t>(x + 12), static_cast<uint8_t>(y + 1));
         LCD::write(239);
         LCD::print("\4");
@@ -677,12 +400,12 @@ static void drawPres(int dispPres, int x, int y) {
     drawDig((dispPres % 1000) / 100, x, y);
     drawDig((dispPres % 100) / 10, x + 4, y);
     drawDig(dispPres % 10, x + 8, y);
-    LCD::setCursor(static_cast<uint8_t>(x + 11), static_cast<uint8_t>(1 + (UI::isBigDigits()) * 2));
+    LCD::setCursor(static_cast<uint8_t>(x + 11), static_cast<uint8_t>(1 + (ClockSettings::isBigDigitsEnabled()) * 2));
     LCD::print("mm");
 }
 
 static void loadClock() {
-    bool isBig = UI::isBigDigits();
+    bool isBig = ClockSettings::isBigDigitsEnabled();
     if (isBig) {
         LCD::createChar(0, UT);
         LCD::createChar(1, row3);
@@ -703,32 +426,4 @@ static void loadClock() {
     // либо делать в UI, оставлю как заглушку
 }
 
-// РЕЖ.ИНДИКАТОРА
-static void drawIndicatorMode() {
-    LCD::print("PE");
-    LCD::write(RUS.ZH);
-    LCD::print(".");
-    LCD::write(RUS.I);
-    LCD::print("H");
-    LCD::write(RUS.D);
-    LCD::write(RUS.I);
-    LCD::print("KATOPA");
-}
-
-static void drawBridLCD() {
-    LCD::write(RUS.YA);
-    LCD::print("PK.");
-    LCD::write(RUS.E);
-    LCD::print("KPAHA");
-}
-
-static void drawBridLED() {
-    LCD::write(RUS.YA);
-    LCD::print("PK.");
-    LCD::write(RUS.I);
-    LCD::print("H");
-    LCD::write(RUS.D);
-    LCD::write(RUS.I);
-    LCD::print("KATOPA");
-}
 }  // namespace Display

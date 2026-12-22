@@ -2,7 +2,6 @@
 #include <Arduino.h>
 
 #include "config.h"
-#include "ui/time_set/time_set.h"
 
 namespace Display {
 
@@ -32,14 +31,5 @@ void tick();
 
 // Сбросить состояние дисплея (для принудительной перерисовки)
 void resetState();
-
-// Отрисовка меню
-void drawMenu(uint8_t mode, uint8_t podMode, int visOnData);
-
-/// Отрисовывает значения даты и времени и мигающее выбранное поле.
-/// @param values Редактируемые значения.
-/// @param field Поле, которое нужно подсвечивать миганием.
-/// @param blinkOn true, когда выбранное поле должно отображаться.
-void drawTimeDate(const TimeSet::TimeSetValues& values, TimeSet::TimeSetField field, bool blinkOn);
 
 }  // namespace Display

@@ -3,9 +3,17 @@
 #include <Arduino.h>
 
 #include "config.h"
+#include "display/custom-chars.h"
+#include "drivers/lcd.h"
 #include "drivers/rtc.h"
 
 namespace TimeSet {
+
+struct TimeSetValues {
+  uint8_t hours;
+  uint8_t minutes;
+  RTC::CalendarDate date;
+};
 
 static bool s_isActive = false;
 static TimeSetValues s_values = {};
@@ -151,12 +159,71 @@ bool isTimeSetActive() {
   return s_isActive;
 }
 
-TimeSetValues getTimeSetValues() {
-  return s_values;
+static void printTwoDigits(uint8_t value) {
+  if (value < 10U) {
+    LCD::print("0");
+  }
+  LCD::printInt(value);
 }
 
-TimeSetField getTimeSetField() {
-  return s_field;
+void draw(bool isBlinkOn) {
+  LCD::setCursor(0, 0);
+  LCD::print("HACTPO");
+  LCD::write(RUS.J);
+  LCD::print("KA BPEMEH");
+  LCD::write(RUS.I);
+  LCD::print("   ");
+
+  LCD::setCursor(0, 1);
+  LCD::print("BPEM");
+  LCD::write(RUS.YA);
+  LCD::print(": ");
+  if (s_field == TimeSetField::HOURS && !isBlinkOn) {
+    LCD::print("  ");
+  } else {
+    printTwoDigits(s_values.hours);
+  }
+  LCD::print(":");
+  if (s_field == TimeSetField::MINUTES && !isBlinkOn) {
+    LCD::print("  ");
+  } else {
+    printTwoDigits(s_values.minutes);
+  }
+  LCD::print("        ");
+
+  LCD::setCursor(0, 2);
+  LCD::write(RUS.D);
+  LCD::print("ATA: ");
+  if (s_field == TimeSetField::DAY && !isBlinkOn) {
+    LCD::print("  ");
+  } else {
+    printTwoDigits(s_values.date.day);
+  }
+  LCD::print(".");
+  if (s_field == TimeSetField::MONTH && !isBlinkOn) {
+    LCD::print("  ");
+  } else {
+    printTwoDigits(s_values.date.month);
+  }
+  LCD::print(".");
+  if (s_field == TimeSetField::YEAR && !isBlinkOn) {
+    LCD::print("    ");
+  } else {
+    LCD::printInt(s_values.date.year / 100U);
+    printTwoDigits(static_cast<uint8_t>(s_values.date.year % 100U));
+  }
+  LCD::print("    ");
+
+  LCD::setCursor(0, 3);
+  LCD::print("1:+ 2:- U");
+  LCD::write(RUS.D);
+  LCD::print("EP");
+  LCD::write(RUS.ZH);
+  LCD::print(":");
+  LCD::write(RUS.D);
+  LCD::print("A");
+  LCD::write(RUS.L);
+  LCD::print("EE ");
 }
 
 }  // namespace TimeSet

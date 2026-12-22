@@ -11,12 +11,4 @@ void tick();  // надо вызывать каждую итерацию цик�
 // доступ к текущему режиму
 uint8_t currentMode();
 
-// получить режим отображения на главном экране
-uint8_t getMode0Scr();
-bool isBigDigits();
-
-// получить маски масштабирования/видимости графиков
-int getMaxOnData();
-int getVisOnData();
-
 }  // namespace UI
