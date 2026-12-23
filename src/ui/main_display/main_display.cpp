@@ -22,6 +22,7 @@ struct DisplayState {
   uint8_t temperatureFieldWidth = 0;
   uint8_t humidityFieldWidth = 0;
   uint8_t co2FieldWidth = 0;
+  uint8_t co2WarmupPosition = 255;  // последняя отрисованная позиция пробела анимации прогрева CO2
   uint8_t pressureFieldWidth = 0;
   uint8_t rainFieldWidth = 0;
 };
@@ -64,6 +65,23 @@ static void clearRowRange(int startColumn, int endColumn, int row) {
   }
 }
 
+// Число разрядов анимации прогрева CO2 и число фаз ping-pong (0, 1, 2, 3, 2, 1).
+static constexpr uint8_t CO2_WARMUP_DIGITS = 4;
+static constexpr uint8_t CO2_WARMUP_PHASES = 6;
+
+// Позиция пробела в анимации прогрева CO2 (0..3): пробел «ходит» туда-обратно по разрядам.
+static uint8_t getCo2WarmupPosition() {
+  const unsigned long phase = (millis() / MHZ_WARMUP_ANIM_STEP_MS) % CO2_WARMUP_PHASES;
+  return static_cast<uint8_t>(phase < CO2_WARMUP_DIGITS ? phase : CO2_WARMUP_PHASES - phase);
+}
+
+// Печатает анимацию прогрева CO2: дефисы во всех разрядах, кроме позиции пробела.
+static void printCo2WarmupAnimation(uint8_t spacePosition) {
+  for (uint8_t i = 0; i < CO2_WARMUP_DIGITS; i++) {
+    LCD::print(i == spacePosition ? " " : "-");
+  }
+}
+
 static void drawTemperature(float temperature, bool isBigDigits) {
   int tens = static_cast<int>(temperature / 10.0F);
   DisplayDigits::drawDigit(tens == 0 ? 10 : tens, 0, 0, isBigDigits);
@@ -92,13 +110,26 @@ static void drawHumidity(int humidity, bool isBigDigits) {
   }
 }
 
-static void drawCo2(int co2, bool isBigDigits) {
-  DisplayDigits::drawDigit(co2 / 1000 == 0 ? 10 : co2 / 1000, 0, 0, isBigDigits);
-  DisplayDigits::drawDigit((co2 % 1000) / 100, 4, 0, isBigDigits);
-  DisplayDigits::drawDigit((co2 % 100) / 10, 8, 0, isBigDigits);
-  DisplayDigits::drawDigit(co2 % 10, 12, 0, isBigDigits);
-  LCD::setCursor(LCD_PLOT_COLUMN, 0);
-  LCD::print("ppm");
+// Рисует значение CO2 цифрами или, пока датчик прогревается, анимацию «бегущего пробела» у правого края разрядов.
+static void drawCo2(int co2, bool isWarmup, uint8_t warmupPosition, bool isBigDigits) {
+  if (isWarmup) {
+    // Полностью очищаем область цифр и единиц, чтобы не осталось символов предыдущего режима.
+    DisplayDigits::drawDigit(10, 0, 0, isBigDigits);
+    DisplayDigits::drawDigit(10, 4, 0, isBigDigits);
+    DisplayDigits::drawDigit(10, 8, 0, isBigDigits);
+    DisplayDigits::drawDigit(10, 12, 0, isBigDigits);
+    // Анимация «прижата» к правому краю области разрядов — там, где заканчиваются цифры значения.
+    LCD::setCursor(static_cast<uint8_t>(LCD_PLOT_COLUMN - CO2_WARMUP_DIGITS), 0);
+    printCo2WarmupAnimation(warmupPosition);
+    clearRowRange(LCD_PLOT_COLUMN, LCD_COLS - 1, 0);
+  } else {
+    DisplayDigits::drawDigit(co2 / 1000 == 0 ? 10 : co2 / 1000, 0, 0, isBigDigits);
+    DisplayDigits::drawDigit((co2 % 1000) / 100, 4, 0, isBigDigits);
+    DisplayDigits::drawDigit((co2 % 100) / 10, 8, 0, isBigDigits);
+    DisplayDigits::drawDigit(co2 % 10, 12, 0, isBigDigits);
+    LCD::setCursor(LCD_PLOT_COLUMN, 0);
+    LCD::print("ppm");
+  }
 }
 
 static void drawPressure(int pressure, bool isBigDigits) {
@@ -125,10 +156,13 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
   }
 
   const int roundedTemperature = static_cast<int>(temperature >= 0.0F ? temperature + 0.5F : temperature - 0.5F);
+  const bool isCo2Warmup = co2 < 0;
+  const uint8_t co2WarmupPosition = getCo2WarmupPosition();
   // Ширины полей значений вместе с единицами («°», «%», «ppm», «mm»): от них зависят позиции соседей.
   const int temperatureFieldWidth = getNumberWidth(roundedTemperature) + 1;
   const int humidityFieldWidth = getNumberWidth(humidity) + 1;
-  const int co2FieldWidth = getNumberWidth(co2) + 3;
+  // Во время прогрева единицы («ppm») не выводятся — поле занимает только анимация.
+  const int co2FieldWidth = isCo2Warmup ? CO2_WARMUP_DIGITS : getNumberWidth(co2) + 3;
   const int pressureFieldWidth = getNumberWidth(pressure) + 2;
   const int rainFieldWidth = getNumberWidth(rain) + 6;
   const int humidityColumn = temperatureFieldWidth + VALUE_GAP_COLUMNS;
@@ -151,7 +185,9 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
   const bool isRainPositionShifted = !isBigDigits && isPressureWidthChanged;
   const bool isHumidityRedrawRequired =
       isForceRedraw || humidity != s_previousState.humidity || isHumidityPositionShifted;
-  const bool isCo2RedrawRequired = isForceRedraw || co2 != s_previousState.co2 || isCo2PositionShifted;
+  const bool isCo2WarmupFrameChanged = isCo2Warmup && co2WarmupPosition != s_previousState.co2WarmupPosition;
+  const bool isCo2RedrawRequired =
+      isForceRedraw || co2 != s_previousState.co2 || isCo2PositionShifted || isCo2WarmupFrameChanged;
   const bool isRainRedrawRequired = isForceRedraw || rain != s_previousState.rain || isRainPositionShifted;
 
   if (isForceRedraw || temperature != s_previousState.temperature) {
@@ -204,11 +240,16 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
 #if (CO2_SENSOR == 1)
   if (isCo2RedrawRequired) {
     if (mode == UI::MainDisplayMode::CO2) {
-      drawCo2(co2, isBigDigits);
+      drawCo2(co2, isCo2Warmup, co2WarmupPosition, isBigDigits);
     } else if (isBigDigits) {
       LCD::setCursor(LCD_PLOT_COLUMN, 2);
-      printPaddedNumber(co2, 4);
-      LCD::print("p");
+      if (isCo2Warmup) {
+        LCD::print(" ");  // отступ: анимация смещена на разряд вправо и прижата к правому краю экрана
+        printCo2WarmupAnimation(co2WarmupPosition);
+      } else {
+        printPaddedNumber(co2, 4);
+        LCD::print("p");
+      }
     } else {
       const int previousCo2Column =
           previousTemperatureWidth + VALUE_GAP_COLUMNS + previousHumidityWidth + VALUE_GAP_COLUMNS;
@@ -216,11 +257,16 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
         clearRowRange(previousCo2Column, co2Column - 1, 2);
       }
       LCD::setCursor(co2Column, 2);
-      LCD::printInt(co2);
-      LCD::print("ppm");
+      if (isCo2Warmup) {
+        printCo2WarmupAnimation(co2WarmupPosition);
+      } else {
+        LCD::printInt(co2);
+        LCD::print("ppm");
+      }
       clearRowRange(co2Column + co2FieldWidth, previousCo2Column + previousCo2Width - 1, 2);
     }
     s_previousState.co2 = co2;
+    s_previousState.co2WarmupPosition = co2WarmupPosition;
     if (!isBigDigits) {
       s_previousState.co2FieldWidth = static_cast<uint8_t>(co2FieldWidth);
     }

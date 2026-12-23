@@ -8,6 +8,7 @@
 namespace MHZ19 {
 
 void init();
+/// Возвращает концентрацию CO2 (ppm) или -1, пока датчик прогревается.
 int getCO2();
 
 }  // namespace MHZ19

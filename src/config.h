@@ -59,9 +59,11 @@
 
 // ================= MH-Z19 =================
 
-#define CO2_SENSOR 1  // 1 - поддержка MH-Z19, 0 - без CO2
-#define MHZ_RX     2  // RX для MH-Z19 (SoftwareSerial)
-#define MHZ_TX     3  // TX для MH-Z19 (SoftwareSerial)
+#define CO2_SENSOR              1                       // 1 - поддержка MH-Z19, 0 - без CO2
+#define MHZ_RX                  2                       // RX для MH-Z19 (SoftwareSerial)
+#define MHZ_TX                  3                       // TX для MH-Z19 (SoftwareSerial)
+#define MHZ_WARMUP_TIME_MS      (10UL * 60UL * 1000UL)  // время прогрева MH-Z19, пока не истекло, getCO2() даёт -1
+#define MHZ_WARMUP_ANIM_STEP_MS 200                     // период смены кадра анимации прогрева CO2 на экране
 
 // ================= BME280 =================
 

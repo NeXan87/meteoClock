@@ -8,7 +8,7 @@ namespace MainDisplay {
 /// @param temperature Температура.
 /// @param humidity Влажность.
 /// @param pressure Давление.
-/// @param co2 Концентрация CO2.
+/// @param co2 Концентрация CO2, -1 пока датчик CO2 прогревается.
 /// @param rain Прогноз осадков.
 /// @param hours Часы.
 /// @param minutes Минуты.
