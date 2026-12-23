@@ -49,12 +49,13 @@
 
 // ================= LCD =================
 
-#define BACKLIGHT        10    // пин управления подсветкой LCD (может быть PWM)
-#define DISPLAY_ADDR     0x27  // адрес I2C адаптера экрана
-#define LCD_COLS         20    // количество столбцов LCD
-#define LCD_ROWS         4     // количество строк LCD
-#define LCD_PLOT_COLUMN  15    // колонка, где рисуется указатель/правая область графика
-#define LCD_VALUE_COLUMN 16    // колонка, где выводятся числовые значения справа
+#define BACKLIGHT         10    // пин управления подсветкой LCD (может быть PWM)
+#define DISPLAY_ADDR      0x27  // адрес I2C адаптера экрана
+#define LCD_COLS          20    // количество столбцов LCD
+#define LCD_ROWS          4     // количество строк LCD
+#define LCD_PLOT_COLUMN   15    // колонка, где рисуется указатель/правая область графика
+#define LCD_VALUE_COLUMN  16    // колонка, где выводятся числовые значения справа
+#define LCD_PRINTF_BUFFER 32    // размер буфера для форматированного вывода printf
 
 // ================= MH-Z19 =================
 

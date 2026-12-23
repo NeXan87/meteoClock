@@ -1,13 +1,10 @@
 #include "drivers/lcd/lcd.h"
 
 #include <LiquidCrystal_I2C.h>
-#include <stdarg.h>
 
 namespace LCD {
 
 static LiquidCrystal_I2C lcd(DISPLAY_ADDR, LCD_COLS, LCD_ROWS);
-
-static char lcdPrintfBuffer[32];
 
 void init() {
     lcd.init();
@@ -43,17 +40,6 @@ void print(const char* str) {
 
 void printInt(long value) {
     lcd.print(value);
-}
-
-void printf(const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    int written = vsnprintf(lcdPrintfBuffer, sizeof(lcdPrintfBuffer), format, args);
-    va_end(args);
-
-    if (written > 0) {
-        lcd.print(lcdPrintfBuffer);
-    }
 }
 
 void write(uint8_t c) {
