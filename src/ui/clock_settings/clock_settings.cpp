@@ -365,9 +365,6 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
     toggleBigDigits();
     return true;
   }
-  if (mode < UI::Mode::LED_Mode) {
-    return false;
-  }
 
   switch (mode) {
   case UI::Mode::LED_Mode:
