@@ -8,9 +8,9 @@
 #include "drivers/rtc/rtc.h"
 #include "ui/clock_settings/clock_settings.h"
 #include "ui/enums.h"
+#include "ui/main_display/main_display.h"
 #include "ui/plot_display/plot_display.h"
 #include "ui/time_set/time_set.h"
-#include "ui/main_display/main_display.h"
 
 namespace UI {
 
@@ -64,15 +64,17 @@ void tick() {
   if (event == Button::Event::SINGLE && mode < Mode::LED_Mode) {
     while (true) {
       mode = static_cast<Mode>(static_cast<uint8_t>(mode) + 1U);
-      if (mode > Mode::Sensor8) {
+      if (mode > Mode::GraphPressDay) {
         mode = Mode::Clock;
       }
 #if (CO2_SENSOR == 0)
-      if (mode == Mode::Sensor1) {
-        mode = Mode::Sensor3;
+      if (mode == Mode::GraphCO2Hour) {
+        mode = Mode::GraphHumHour;
       }
 #endif
-      if (mode == Mode::Clock || (ClockSettings::getVisibleData() & (1U << (static_cast<uint8_t>(mode) - 1U))) != 0U) {
+      if (mode == Mode::Clock ||
+          (ClockSettings::getVisibleData() &
+           (1U << (static_cast<uint8_t>(mode) - static_cast<uint8_t>(Mode::GraphCO2Hour)))) != 0U) {
         break;
       }
     }
@@ -87,8 +89,8 @@ void tick() {
       Display::clear();
       timeSetBlinkState = RTC::isDotOn();
       TimeSet::draw(timeSetBlinkState);
-    } else if (mode <= Mode::Sensor8) {
-      PlotDisplay::redrawPlotDisplay(static_cast<uint8_t>(mode));
+    } else if (mode <= Mode::GraphPressDay) {
+      PlotDisplay::redrawPlotDisplay(mode);
     } else {
       ClockSettings::draw(mode);
     }

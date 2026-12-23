@@ -43,8 +43,6 @@
 #define LED_G                 6    // PWM-пин канала зелёного
 #define LED_B                 5    // PWM-пин канала синего
 #define LED_BRIGHT_AUTO       11   // значение яркости, означающее "авто"
-#define LED_PRESET_MAX        11   // максимальный индекс пресета яркости
-#define LED_BIND_MODE_COUNT   4    // число режимов привязки LED к датчикам
 #define LED_BLINK_INTERVAL_MS 500  // интервал мигания индикатора (мс)
 
 // ================= LCD =================
@@ -179,8 +177,6 @@
 
 // ================= MENU =================
 
-#define MENU_PODMODE_MAX      18       // максимальное значение podMode для меню
-#define TIME_SET_MENU_PODMODE 18       // пункт настройки времени и даты
-#define TIME_SET_TIMEOUT_MS   15000UL  // выход без сохранения при бездействии
-#define TIME_SET_YEAR_MIN     2000     // первый доступный год
-#define TIME_SET_YEAR_MAX     2099     // последний доступный год
+#define TIME_SET_TIMEOUT_MS 15000UL  // выход без сохранения при бездействии
+#define TIME_SET_YEAR_MIN   2000     // первый доступный год
+#define TIME_SET_YEAR_MAX   2099     // последний доступный год

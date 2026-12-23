@@ -11,7 +11,7 @@
 namespace PlotDisplay {
 
 static void drawPlot(int row, int width, int height, int min_val, int max_val, const int* plot_array,
-                     const char* label1, const char* label2, int stretch) {
+                     const char* label1, const char* label2, uint8_t scaleIndex) {
   int max_value = -32000;
   int min_value = 32000;
   for (byte i = 0; i < PLOT_SAMPLES; i++) {
@@ -21,7 +21,7 @@ static void drawPlot(int row, int width, int height, int min_val, int max_val, c
 
   // Меняем пределы графика на фактические значения и отображаем индикатор режима шкалы.
   LCD::setCursor(LCD_PLOT_COLUMN, 0);
-  if ((ClockSettings::getMaxOnData() & (1U << (stretch - 1))) > 0U) {
+  if ((ClockSettings::getMaxOnData() & (1U << scaleIndex)) > 0U) {
     max_val = max_value;
     min_val = min_value;
     LCD::write(0b01011110);
@@ -87,41 +87,42 @@ static void drawPlot(int row, int width, int height, int min_val, int max_val, c
   }
 }
 
-void redrawPlotDisplay(uint8_t mode) {
+void redrawPlotDisplay(UI::Mode mode) {
   Display::loadPlotChars();
   Display::clear();
+  const uint8_t scaleIndex = static_cast<uint8_t>(mode) - static_cast<uint8_t>(UI::Mode::GraphCO2Hour);
   switch (mode) {
-  case 1:
+  case UI::Mode::GraphCO2Hour:
     drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, CO2_MIN, CO2_MAX, PlotData::getPlotData(PlotData::PlotSeries::CO2_HOUR), "c ",
-             "hr", mode);
+             "hr", scaleIndex);
     break;
-  case 2:
+  case UI::Mode::GraphCO2Day:
     drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, CO2_MIN, CO2_MAX, PlotData::getPlotData(PlotData::PlotSeries::CO2_DAY), "c ",
-             "da", mode);
+             "da", scaleIndex);
     break;
-  case 3:
+  case UI::Mode::GraphHumHour:
     drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, HUM_MIN, HUM_MAX, PlotData::getPlotData(PlotData::PlotSeries::HUM_HOUR), "h%",
-             "hr", mode);
+             "hr", scaleIndex);
     break;
-  case 4:
+  case UI::Mode::GraphHumDay:
     drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, HUM_MIN, HUM_MAX, PlotData::getPlotData(PlotData::PlotSeries::HUM_DAY), "h%",
-             "da", mode);
+             "da", scaleIndex);
     break;
-  case 5:
+  case UI::Mode::GraphTempHour:
     drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, TEMP_MIN, TEMP_MAX, PlotData::getPlotData(PlotData::PlotSeries::TEMP_HOUR),
-             "t\337", "hr", mode);
+             "t\337", "hr", scaleIndex);
     break;
-  case 6:
+  case UI::Mode::GraphTempDay:
     drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, TEMP_MIN, TEMP_MAX, PlotData::getPlotData(PlotData::PlotSeries::TEMP_DAY),
-             "t\337", "da", mode);
+             "t\337", "da", scaleIndex);
     break;
-  case 7:
+  case UI::Mode::GraphPressHour:
     drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, PRESS_MIN, PRESS_MAX, PlotData::getPlotData(PlotData::PlotSeries::PRESS_HOUR),
-             "p ", "hr", mode);
+             "p ", "hr", scaleIndex);
     break;
-  case 8:
+  case UI::Mode::GraphPressDay:
     drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, PRESS_MIN, PRESS_MAX, PlotData::getPlotData(PlotData::PlotSeries::PRESS_DAY),
-             "p ", "da", mode);
+             "p ", "da", scaleIndex);
     break;
   default:
     break;
