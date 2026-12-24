@@ -255,11 +255,7 @@ static void drawMenu(UI::Mode mode) {
         LCD::print("C");
       }
       if (isPressGraph) {
-#if CO2_SENSOR == 1
-        LCD::print("p,rain ");
-#else
         LCD::print("p,mmPT ");
-#endif
       }
 
       if (isHourGraph) {
