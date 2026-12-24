@@ -7,47 +7,47 @@ namespace LCD {
 static LiquidCrystal_I2C lcd(DISPLAY_ADDR, LCD_COLS, LCD_ROWS);
 
 void init() {
-    lcd.init();
-    lcd.backlight();
+  lcd.init();
+  lcd.backlight();
+  lcd.clear();
+  pinMode(BACKLIGHT, OUTPUT);
+  setBacklightBrightness(BRIGHT_PWM_MAX);
+  if (DEBUG) {
+    Serial.println("Display::init called");
     lcd.clear();
-    pinMode(BACKLIGHT, OUTPUT);
-    setBacklightBrightness(LCD_BRIGHT_MAX);
-    if (DEBUG) {
-        Serial.println("Display::init called");
-        lcd.clear();
-        lcd.setCursor(0, 0);
-        lcd.print("Display init");
-    }
+    lcd.setCursor(0, 0);
+    lcd.print("Display init");
+  }
 }
 
 void setBacklightBrightness(uint8_t brightness) {
-    analogWrite(BACKLIGHT, brightness);
+  analogWrite(BACKLIGHT, brightness);
 }
 
 void clear() {
-    lcd.clear();
+  lcd.clear();
 }
 
 void setCursor(uint8_t col, uint8_t row) {
-    if (col < LCD_COLS && row < LCD_ROWS) {
-        lcd.setCursor(col, row);
-    }
+  if (col < LCD_COLS && row < LCD_ROWS) {
+    lcd.setCursor(col, row);
+  }
 }
 
 void print(const char* str) {
-    lcd.print(str);
+  lcd.print(str);
 }
 
 void printInt(long value) {
-    lcd.print(value);
+  lcd.print(value);
 }
 
 void write(uint8_t c) {
-    lcd.write(c);
+  lcd.write(c);
 }
 
 void createChar(uint8_t location, uint8_t* charmap) {
-    lcd.createChar(location, charmap);
+  lcd.createChar(location, charmap);
 }
 
 }  // namespace LCD

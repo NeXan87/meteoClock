@@ -19,7 +19,7 @@ static void drawPlot(int row, int width, int height, int min_val, int max_val, c
     min_value = min(plot_array[i], min_value);
   }
 
-  // Меняем пределы графика на фактические значения и отображаем индикатор режима шкалы.
+  // Меняем пределы графика на фактические значения и отображаем метку режима шкалы.
   LCD::setCursor(LCD_PLOT_COLUMN, 0);
   if ((ClockSettings::getMaxOnData() & (1U << scaleIndex)) > 0U) {
     max_val = max_value;

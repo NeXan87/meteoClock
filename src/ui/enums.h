@@ -21,8 +21,7 @@ enum class Mode : uint8_t {
   GraphPressDay,    // экран графика давления, день
   TimeSet,          // настройка времени и даты
   LED_Mode,         // выбор режима LED
-  LED_Bright,       // яркость LCD
-  LED_Manual,       // ручной режим LED
+  Brightness,       // настройка выбранной дневной или ночной яркости
   BrightThreshold,  // порог ночного режима
   GraphVisibility,  // видимость выбранного графика
   Menu              // главное меню
@@ -50,10 +49,12 @@ enum class MainDisplayMode : uint8_t {
  * Save и Exit находятся после него.
  */
 enum class MenuMode : uint8_t {
-  LedBright,        // яркость индикатора — переход в Mode::LED_Manual
-  LcdBright,        // яркость экрана — переход в Mode::LED_Bright
-  IndicatorMode,    // режим индикатора — переход в Mode::LED_Mode
+  LedBrightDay,     // дневная яркость светодиода
+  LedBrightNight,   // ночная яркость светодиода
+  LcdBrightDay,     // дневная яркость экрана
+  LcdBrightNight,   // ночная яркость экрана
   BrightThreshold,  // порог ночного режима по фоторезистору
+  LedMode,          // режим светодиода — переход в Mode::LED_Mode
   TimeDate,         // настройка времени и даты
   GraphCO2Hour,     // видимость графика CO2, час — бит 0 маски видимости
   GraphCO2Day,      // видимость графика CO2, день — бит 1 маски видимости

@@ -14,23 +14,18 @@ static uint8_t s_row4[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111
 static uint8_t s_row3[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111, 0b11111};
 static uint8_t s_row2[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111};
 static uint8_t s_row1[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111};
-static uint8_t s_lcdBright = LCD_BRIGHT_AUTO;
+static uint8_t s_lcdDayBright = BRIGHT_DAY_DEFAULT;
+static uint8_t s_lcdNightBright = LCD_BRIGHT_NIGHT_DEFAULT;
 
 static void applyBrightness() {
-  int brightness = LCD_BRIGHT_MIN;
-  if (s_lcdBright == LCD_BRIGHT_AUTO) {
-    brightness = LightSensor::isDark() ? LCD_BRIGHT_MIN : LCD_BRIGHT_MAX;
-  } else {
-    const uint8_t brightnessRange = static_cast<uint8_t>(LCD_BRIGHT_LEVEL_MAX - LCD_BRIGHT_LEVEL_MIN);
-    const uint8_t levelOffset = static_cast<uint8_t>(s_lcdBright - LCD_BRIGHT_LEVEL_MIN);
-    const int hardwareRange = LCD_BRIGHT_MAX - LCD_BRIGHT_MIN;
-    brightness = LCD_BRIGHT_MIN + ((static_cast<int>(levelOffset) * hardwareRange) / brightnessRange);
-  }
-  static int s_previousBrightness = 0;
+  const uint8_t percent = LightSensor::isDark() ? s_lcdNightBright : s_lcdDayBright;
+  static uint8_t s_previousPercent = 0;
   static bool s_isBrightnessApplied = false;
-  if (!s_isBrightnessApplied || brightness != s_previousBrightness) {
-    LCD::setBacklightBrightness(static_cast<uint8_t>(brightness));
-    s_previousBrightness = brightness;
+  if (!s_isBrightnessApplied || percent != s_previousPercent) {
+    const uint8_t brightness =
+        static_cast<uint8_t>((static_cast<uint16_t>(percent) * BRIGHT_PWM_MAX) / BRIGHT_PERCENT_MAX);
+    LCD::setBacklightBrightness(brightness);
+    s_previousPercent = percent;
     s_isBrightnessApplied = true;
   }
 }
@@ -39,20 +34,18 @@ void tick() {
   applyBrightness();
 }
 
-void setBrightness(uint8_t brightness) {
-  if (brightness < LCD_BRIGHT_LEVEL_MIN) {
-    s_lcdBright = LCD_BRIGHT_LEVEL_MIN;
-    return;
+void setBrightness(uint8_t brightness, bool isNight) {
+  brightness = constrain(brightness, LCD_BRIGHT_PERCENT_MIN, BRIGHT_PERCENT_MAX);
+  brightness = static_cast<uint8_t>((brightness / BRIGHT_PERCENT_STEP) * BRIGHT_PERCENT_STEP);
+  if (isNight) {
+    s_lcdNightBright = brightness;
+  } else {
+    s_lcdDayBright = brightness;
   }
-  if (brightness > LCD_BRIGHT_LEVEL_MAX && brightness != LCD_BRIGHT_AUTO) {
-    s_lcdBright = LCD_BRIGHT_AUTO;
-    return;
-  }
-  s_lcdBright = brightness;
 }
 
-uint8_t getBrightness() {
-  return s_lcdBright;
+uint8_t getBrightness(bool isNight) {
+  return isNight ? s_lcdNightBright : s_lcdDayBright;
 }
 
 void createCustomChars() {

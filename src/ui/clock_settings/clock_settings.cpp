@@ -19,23 +19,42 @@ static uint16_t s_visibleData = DEFAULT_VIS_ONDATA;
 static uint16_t s_brightThresholdDraft = BRIGHT_THRESHOLD;
 static UI::MainDisplayMode s_mainDisplayMode = UI::MainDisplayMode::Time;
 static bool s_isBigDigitsEnabled = false;
-static UI::MenuMode s_menuItem = UI::MenuMode::LedBright;                             // выбранный пункт меню
-static LEDController::LEDBindMode s_indicatorItem = LEDController::LEDBindMode::CO2;  // выбранный режим индикатора
+static UI::MenuMode s_menuItem = UI::MenuMode::LedBrightDay;                    // выбранный пункт меню
+static LEDController::LEDBindMode s_ledItem = LEDController::LEDBindMode::CO2;  // выбранный режим светодиода
 static uint8_t s_graphVisibilityIndex = 0;
 static UI::Mode s_previousMode = UI::Mode::Menu;
 static uint8_t s_previousItem = 0xFF;  // пункт/уровень на экране при последней очистке; 0xFF — заведомо не совпадает
 static bool s_isPreviousGraphVisible = false;
 static unsigned long s_lastEventMs = 0;
 
-static void drawIndicatorMode() {
-  LCD::print("PE");
-  LCD::write(RUS.ZH);
-  LCD::print(".");
-  LCD::write(RUS.I);
-  LCD::print("H");
+static bool isNightBrightnessItem() {
+  return s_menuItem == UI::MenuMode::LedBrightNight || s_menuItem == UI::MenuMode::LcdBrightNight;
+}
+
+static bool isLedBrightnessItem() {
+  return s_menuItem == UI::MenuMode::LedBrightDay || s_menuItem == UI::MenuMode::LedBrightNight;
+}
+
+static uint8_t getBrightnessValue() {
+  const bool isNight = isNightBrightnessItem();
+  return isLedBrightnessItem() ? LEDController::getBrightness(isNight) : Display::getBrightness(isNight);
+}
+
+static void drawLedName() {
+  LCD::print("CBETO");
   LCD::write(RUS.D);
   LCD::write(RUS.I);
-  LCD::print("KATOPA");
+  LCD::print("O");
+  LCD::write(RUS.D);
+}
+
+static void drawLedMode() {
+  LCD::print("PE");
+  LCD::write(RUS.ZH);
+  LCD::write(RUS.I);
+  LCD::print("M ");
+  drawLedName();
+  LCD::print("A");
 }
 
 static void drawLcdBrightness() {
@@ -48,11 +67,8 @@ static void drawLcdBrightness() {
 static void drawLedBrightness() {
   LCD::write(RUS.YA);
   LCD::print("PK.");
-  LCD::write(RUS.I);
-  LCD::print("H");
-  LCD::write(RUS.D);
-  LCD::write(RUS.I);
-  LCD::print("KATOPA");
+  drawLedName();
+  LCD::print("A");
 }
 
 static void drawNightModeLabel(bool isWithColon) {
@@ -69,6 +85,18 @@ static void drawNightModeLabel(bool isWithColon) {
   }
 }
 
+static void drawDayNightLabel() {
+  if (isNightBrightnessItem()) {
+    LCD::print("HO");
+    LCD::write(RUS.CH);
+    LCD::write(RUS.sft);
+  } else {
+    LCD::write(RUS.D);
+    LCD::print("EH");
+    LCD::write(RUS.sft);
+  }
+}
+
 /// Возвращает пункт/уровень, отображаемый на текущем сервисном экране, для отслеживания смены содержимого.
 static uint8_t currentScreenItem(UI::Mode mode) {
   uint8_t item = 0;
@@ -80,13 +108,10 @@ static uint8_t currentScreenItem(UI::Mode mode) {
     }
     break;
   case UI::Mode::LED_Mode:
-    item = static_cast<uint8_t>(s_indicatorItem);
+    item = static_cast<uint8_t>(s_ledItem);
     break;
-  case UI::Mode::LED_Bright:
-    item = Display::getBrightness();
-    break;
-  case UI::Mode::LED_Manual:
-    item = LEDController::getBrightness();
+  case UI::Mode::Brightness:
+    item = getBrightnessValue();
     break;
   case UI::Mode::BrightThreshold:
     item = static_cast<uint8_t>(s_brightThresholdDraft);
@@ -201,14 +226,20 @@ static void drawMenu(UI::Mode mode) {
       LCD::print("XO");
       LCD::write(RUS.D);
       break;
-    case UI::MenuMode::LedBright:
+    case UI::MenuMode::LedBrightDay:
+    case UI::MenuMode::LedBrightNight:
       drawLedBrightness();
+      LCD::print(": ");
+      drawDayNightLabel();
       break;
-    case UI::MenuMode::LcdBright:
+    case UI::MenuMode::LcdBrightDay:
+    case UI::MenuMode::LcdBrightNight:
       drawLcdBrightness();
+      LCD::print(": ");
+      drawDayNightLabel();
       break;
-    case UI::MenuMode::IndicatorMode:
-      drawIndicatorMode();
+    case UI::MenuMode::LedMode:
+      drawLedMode();
       break;
     case UI::MenuMode::BrightThreshold:
       drawNightModeLabel(false);
@@ -277,10 +308,10 @@ static void drawMenu(UI::Mode mode) {
 
   if (mode == UI::Mode::LED_Mode) {
     LCD::setCursor(0, 0);
-    drawIndicatorMode();
+    drawLedMode();
     LCD::print(":");
     LCD::setCursor(0, 1);
-    switch (s_indicatorItem) {
+    switch (s_ledItem) {
     case LEDController::LEDBindMode::CO2:
       LCD::print("CO2   ");
       break;
@@ -310,32 +341,18 @@ static void drawMenu(UI::Mode mode) {
     }
   }
 
-  if (mode == UI::Mode::LED_Bright) {
+  if (mode == UI::Mode::Brightness) {
     LCD::setCursor(0, 0);
-    drawLcdBrightness();
-    LCD::print(":");
-    const uint8_t lcdBright = Display::getBrightness();
-    LCD::setCursor(0, 1);
-    if (lcdBright == LCD_BRIGHT_AUTO) {
-      LCD::print("ABTO   ");
+    if (isLedBrightnessItem()) {
+      drawLedBrightness();
     } else {
-      LCD::printInt(static_cast<long>(lcdBright) * 10L);
-      LCD::print("%   ");
+      drawLcdBrightness();
     }
-  }
-
-  if (mode == UI::Mode::LED_Manual) {
-    LCD::setCursor(0, 0);
-    drawLedBrightness();
     LCD::print(":");
-    const uint8_t ledBright = LEDController::getBrightness();
+    drawDayNightLabel();
     LCD::setCursor(0, 1);
-    if (ledBright == LED_BRIGHT_AUTO) {
-      LCD::print("ABTO");
-    } else {
-      LCD::printInt(static_cast<long>(ledBright) * 10L);
-      LCD::print("%");
-    }
+    LCD::printInt(static_cast<long>(getBrightnessValue()));
+    LCD::print("%");
   }
 
   if (mode == UI::Mode::BrightThreshold) {
@@ -364,8 +381,21 @@ void initClockSettings() {
   s_brightThresholdDraft = LightSensor::getBrightThreshold();
   s_mainDisplayMode = static_cast<UI::MainDisplayMode>(EEPROM.read(EEPROM_MAIN_DISPLAY_ADDR));
   s_isBigDigitsEnabled = EEPROM.read(EEPROM_BIGDIG_ADDR) != 0U;
-  LEDController::setBrightness(EEPROM.read(EEPROM_LED_BRIGHT_ADDR));
-  Display::setBrightness(EEPROM.read(EEPROM_LCD_BRIGHT_ADDR));
+  if (EEPROM.read(EEPROM_BRIGHT_MODES_MAGIC_ADDR) == EEPROM_MAGIC_VALUE) {
+    LEDController::setBrightness(EEPROM.read(EEPROM_LED_DAY_BRIGHT_ADDR), false);
+    LEDController::setBrightness(EEPROM.read(EEPROM_LED_NIGHT_BRIGHT_ADDR), true);
+    Display::setBrightness(EEPROM.read(EEPROM_LCD_DAY_BRIGHT_ADDR), false);
+    Display::setBrightness(EEPROM.read(EEPROM_LCD_NIGHT_BRIGHT_ADDR), true);
+  } else {
+    const uint8_t led = EEPROM.read(EEPROM_LED_BRIGHT_ADDR);
+    const uint8_t lcd = EEPROM.read(EEPROM_LCD_BRIGHT_ADDR);
+    const uint8_t ledPercent = static_cast<uint8_t>(led * BRIGHT_PERCENT_STEP * 2);
+    const uint8_t lcdPercent = static_cast<uint8_t>(lcd * BRIGHT_PERCENT_STEP * 2);
+    LEDController::setBrightness(led <= 10 ? ledPercent : BRIGHT_DAY_DEFAULT, false);
+    LEDController::setBrightness(led <= 10 ? ledPercent : LED_BRIGHT_NIGHT_DEFAULT, true);
+    Display::setBrightness(lcd <= 10 ? lcdPercent : BRIGHT_DAY_DEFAULT, false);
+    Display::setBrightness(lcd <= 10 ? lcdPercent : LCD_BRIGHT_NIGHT_DEFAULT, true);
+  }
   LEDController::setMode(static_cast<LEDController::LEDBindMode>(EEPROM.read(EEPROM_LED_TYPE_ADDR)));
 }
 
@@ -410,8 +440,11 @@ void saveClockSettings() {
   EEPROM.write(EEPROM_VIS_ONDATA_ADDR + 1, static_cast<uint8_t>((s_visibleData >> 8) & 255U));
   EEPROM.write(EEPROM_MAIN_DISPLAY_ADDR, static_cast<uint8_t>(s_mainDisplayMode));
   EEPROM.write(EEPROM_BIGDIG_ADDR, static_cast<uint8_t>(s_isBigDigitsEnabled));
-  EEPROM.write(EEPROM_LED_BRIGHT_ADDR, LEDController::getBrightness());
-  EEPROM.write(EEPROM_LCD_BRIGHT_ADDR, Display::getBrightness());
+  EEPROM.write(EEPROM_LED_DAY_BRIGHT_ADDR, LEDController::getBrightness(false));
+  EEPROM.write(EEPROM_LED_NIGHT_BRIGHT_ADDR, LEDController::getBrightness(true));
+  EEPROM.write(EEPROM_LCD_DAY_BRIGHT_ADDR, Display::getBrightness(false));
+  EEPROM.write(EEPROM_LCD_NIGHT_BRIGHT_ADDR, Display::getBrightness(true));
+  EEPROM.write(EEPROM_BRIGHT_MODES_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
   EEPROM.write(EEPROM_LED_TYPE_ADDR, static_cast<uint8_t>(LEDController::getMode()));
   LightSensor::setBrightThreshold(s_brightThresholdDraft);
   const uint16_t brightThreshold = s_brightThresholdDraft;
@@ -422,16 +455,15 @@ void saveClockSettings() {
 }
 
 void openMenu() {
-  s_menuItem = UI::MenuMode::LedBright;
+  s_menuItem = UI::MenuMode::LedBrightDay;
   s_previousItem = 0xFF;
   s_brightThresholdDraft = LightSensor::getBrightThreshold();
   s_lastEventMs = millis();
 }
 
 bool updateClockSettings(UI::Mode& mode) {
-  const bool isSettingsMode = mode == UI::Mode::Menu || mode == UI::Mode::LED_Mode || mode == UI::Mode::LED_Bright ||
-                              mode == UI::Mode::LED_Manual || mode == UI::Mode::BrightThreshold ||
-                              mode == UI::Mode::GraphVisibility;
+  const bool isSettingsMode = mode == UI::Mode::Menu || mode == UI::Mode::LED_Mode || mode == UI::Mode::Brightness ||
+                              mode == UI::Mode::BrightThreshold || mode == UI::Mode::GraphVisibility;
   if (isSettingsMode && millis() - s_lastEventMs >= MENU_IDLE_TIMEOUT_MS) {
     mode = UI::Mode::Clock;
     return true;
@@ -444,9 +476,8 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
     return false;
   }
 
-  const bool isSettingsMode = mode == UI::Mode::Menu || mode == UI::Mode::LED_Mode || mode == UI::Mode::LED_Bright ||
-                              mode == UI::Mode::LED_Manual || mode == UI::Mode::BrightThreshold ||
-                              mode == UI::Mode::GraphVisibility;
+  const bool isSettingsMode = mode == UI::Mode::Menu || mode == UI::Mode::LED_Mode || mode == UI::Mode::Brightness ||
+                              mode == UI::Mode::BrightThreshold || mode == UI::Mode::GraphVisibility;
   if (isSettingsMode) {
     s_lastEventMs = millis();
   }
@@ -456,62 +487,39 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
   const bool isBackward = direction == ButtonAction::Direction::BACKWARD;
 
   if ((isForward || isBackward) && isSettingsMode) {
-    if (mode == UI::Mode::LED_Bright) {
-      const uint8_t currentBrightness = Display::getBrightness();
+    if (mode == UI::Mode::Brightness) {
+      const uint8_t currentBrightness = getBrightnessValue();
+      const uint8_t minimum = isLedBrightnessItem() ? LED_BRIGHT_PERCENT_MIN : LCD_BRIGHT_PERCENT_MIN;
       uint8_t nextBrightness = currentBrightness;
       if (isForward) {
-        if (currentBrightness == LCD_BRIGHT_AUTO || currentBrightness >= LCD_BRIGHT_LEVEL_MAX) {
-          nextBrightness = currentBrightness == LCD_BRIGHT_AUTO ? LCD_BRIGHT_LEVEL_MIN : LCD_BRIGHT_AUTO;
-        } else {
-          nextBrightness = static_cast<uint8_t>(currentBrightness + 1U);
-        }
+        nextBrightness = currentBrightness >= BRIGHT_PERCENT_MAX
+                             ? minimum
+                             : static_cast<uint8_t>(currentBrightness + BRIGHT_PERCENT_STEP);
       } else {
-        if (currentBrightness == LCD_BRIGHT_AUTO) {
-          nextBrightness = LCD_BRIGHT_LEVEL_MAX;
-        } else if (currentBrightness <= LCD_BRIGHT_LEVEL_MIN) {
-          nextBrightness = LCD_BRIGHT_AUTO;
-        } else {
-          nextBrightness = static_cast<uint8_t>(currentBrightness - 1U);
-        }
+        nextBrightness = currentBrightness <= minimum ? BRIGHT_PERCENT_MAX
+                                                      : static_cast<uint8_t>(currentBrightness - BRIGHT_PERCENT_STEP);
       }
-      Display::setBrightness(nextBrightness);
-      return true;
-    }
-
-    if (mode == UI::Mode::LED_Manual) {
-      const uint8_t currentBrightness = LEDController::getBrightness();
-      uint8_t nextBrightness = currentBrightness;
-      if (isForward) {
-        if (currentBrightness == LED_BRIGHT_AUTO || currentBrightness >= LED_BRIGHT_MAX) {
-          nextBrightness = currentBrightness == LED_BRIGHT_AUTO ? LED_BRIGHT_MIN : LED_BRIGHT_AUTO;
-        } else {
-          nextBrightness = static_cast<uint8_t>(currentBrightness + 1U);
-        }
+      const bool isNight = isNightBrightnessItem();
+      if (isLedBrightnessItem()) {
+        LEDController::setBrightness(nextBrightness, isNight);
       } else {
-        if (currentBrightness == LED_BRIGHT_AUTO) {
-          nextBrightness = LED_BRIGHT_MAX;
-        } else if (currentBrightness <= LED_BRIGHT_MIN) {
-          nextBrightness = LED_BRIGHT_AUTO;
-        } else {
-          nextBrightness = static_cast<uint8_t>(currentBrightness - 1U);
-        }
+        Display::setBrightness(nextBrightness, isNight);
       }
-      LEDController::setBrightness(nextBrightness);
       return true;
     }
 
     if (mode == UI::Mode::LED_Mode) {
       if (isForward) {
-        s_indicatorItem = static_cast<LEDController::LEDBindMode>(static_cast<uint8_t>(s_indicatorItem) + 1U);
-        if (s_indicatorItem > LEDController::LEDBindMode::Rain) {
-          s_indicatorItem = LEDController::LEDBindMode::CO2;
+        s_ledItem = static_cast<LEDController::LEDBindMode>(static_cast<uint8_t>(s_ledItem) + 1U);
+        if (s_ledItem > LEDController::LEDBindMode::Rain) {
+          s_ledItem = LEDController::LEDBindMode::CO2;
         }
       } else {
-        s_indicatorItem = s_indicatorItem == LEDController::LEDBindMode::CO2
-                              ? LEDController::LEDBindMode::Rain
-                              : static_cast<LEDController::LEDBindMode>(static_cast<uint8_t>(s_indicatorItem) - 1U);
+        s_ledItem = s_ledItem == LEDController::LEDBindMode::CO2
+                        ? LEDController::LEDBindMode::Rain
+                        : static_cast<LEDController::LEDBindMode>(static_cast<uint8_t>(s_ledItem) - 1U);
       }
-      LEDController::setMode(s_indicatorItem);
+      LEDController::setMode(s_ledItem);
       return true;
     }
 
@@ -549,10 +557,10 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
     if (isForward) {
       s_menuItem = static_cast<UI::MenuMode>(static_cast<uint8_t>(s_menuItem) + 1U);
       if (s_menuItem > UI::MenuMode::Exit) {
-        s_menuItem = UI::MenuMode::LedBright;
+        s_menuItem = UI::MenuMode::LedBrightDay;
       }
     } else {
-      s_menuItem = s_menuItem == UI::MenuMode::LedBright
+      s_menuItem = s_menuItem == UI::MenuMode::LedBrightDay
                        ? UI::MenuMode::Exit
                        : static_cast<UI::MenuMode>(static_cast<uint8_t>(s_menuItem) - 1U);
     }
@@ -582,8 +590,7 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
 
   switch (mode) {
   case UI::Mode::LED_Mode:
-  case UI::Mode::LED_Bright:
-  case UI::Mode::LED_Manual:
+  case UI::Mode::Brightness:
   case UI::Mode::BrightThreshold:
     mode = UI::Mode::Menu;
     s_menuItem = UI::MenuMode::Save;
@@ -603,15 +610,13 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
     if (s_menuItem == UI::MenuMode::Save) {
       saveClockSettings();
     }
-    if (s_menuItem == UI::MenuMode::LedBright) {
-      mode = UI::Mode::LED_Manual;
+    if (s_menuItem == UI::MenuMode::LedBrightDay || s_menuItem == UI::MenuMode::LedBrightNight ||
+        s_menuItem == UI::MenuMode::LcdBrightDay || s_menuItem == UI::MenuMode::LcdBrightNight) {
+      mode = UI::Mode::Brightness;
     }
-    if (s_menuItem == UI::MenuMode::LcdBright) {
-      mode = UI::Mode::LED_Bright;
-    }
-    if (s_menuItem == UI::MenuMode::IndicatorMode) {
+    if (s_menuItem == UI::MenuMode::LedMode) {
       mode = UI::Mode::LED_Mode;
-      s_indicatorItem = LEDController::getMode();
+      s_ledItem = LEDController::getMode();
     }
     if (s_menuItem == UI::MenuMode::BrightThreshold) {
       s_brightThresholdDraft = LightSensor::getBrightThreshold();
@@ -622,7 +627,7 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       mode = UI::Mode::GraphVisibility;
     }
     if (s_menuItem == UI::MenuMode::Exit) {
-      s_menuItem = UI::MenuMode::LedBright;
+      s_menuItem = UI::MenuMode::LedBrightDay;
     }
     break;
   }

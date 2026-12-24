@@ -30,13 +30,14 @@
 #define BRIGHT_THRESHOLD_STEP          10    // шаг изменения порога ночного режима
 #define BRIGHT_HYSTERESYS              15    // гистерезис для автоматической яркости
 #define LIGHT_SENSOR_CHECK_INTERVAL_MS 2000  // интервал проверки освещённости (мс)
-#define LED_BRIGHT_MAX                 10    // максимальная яркость rgb-светодиода (0-255)
-#define LED_BRIGHT_MIN                 0     // минимальная яркость rgb-светодиода (0-255)
-#define LCD_BRIGHT_MAX                 255   // максимальная яркость подсветки LCD
-#define LCD_BRIGHT_MIN                 26    // минимальная яркость подсветки LCD (около 10%)
-#define LCD_BRIGHT_LEVEL_MIN           1     // минимальный уровень ручной яркости LCD (10%)
-#define LCD_BRIGHT_LEVEL_MAX           10    // максимальный уровень ручной яркости LCD
-#define LCD_BRIGHT_AUTO                11    // значение яркости LCD, означающее "авто"
+#define BRIGHT_PWM_MAX                 255   // 100% яркости в PWM
+#define BRIGHT_PERCENT_MAX             100   // максимальная яркость в процентах
+#define BRIGHT_PERCENT_STEP            5     // шаг настройки в процентах
+#define LED_BRIGHT_PERCENT_MIN         0     // полное выключение LED
+#define LCD_BRIGHT_PERCENT_MIN         5     // минимальная яркость LCD
+#define BRIGHT_DAY_DEFAULT             100   // дневная яркость по умолчанию, %
+#define LED_BRIGHT_NIGHT_DEFAULT       0     // ночная яркость LED по умолчанию, %
+#define LCD_BRIGHT_NIGHT_DEFAULT       5     // ночная яркость LCD по умолчанию, %
 
 // ================= LED =================
 
@@ -45,8 +46,7 @@
 #define LED_R                 9    // PWM-пин канала красного
 #define LED_G                 6    // PWM-пин канала зелёного
 #define LED_B                 5    // PWM-пин канала синего
-#define LED_BRIGHT_AUTO       11   // значение яркости, означающее "авто"
-#define LED_BLINK_INTERVAL_MS 500  // интервал мигания индикатора (мс)
+#define LED_BLINK_INTERVAL_MS 500  // интервал мигания светодиода (мс)
 
 // ================= LCD =================
 
@@ -108,7 +108,7 @@
 
 #define DISP_MODE 1  // 0 - год, 1 - день недели, 2 - секунды
 
-// ================= INDICATOR LIMITS =================
+// ================= LED LIMITS =================
 
 #define NORM_CO2      800   // нормальный CO2 (ppm)
 #define MAX_CO2       1200  // высокий CO2
@@ -174,11 +174,16 @@
 #define EEPROM_VIS_ONDATA_ADDR             4    // адрес младшего байта VIS_ONDATA в EEPROM
 #define EEPROM_MAIN_DISPLAY_ADDR           6    // адрес байта, где хранится MainDisplayMode
 #define EEPROM_BIGDIG_ADDR                 7    // адрес байта, где хранится флаг больших цифр (0/1)
-#define EEPROM_LED_BRIGHT_ADDR             8    // адрес байта, где хранится яркость LED (0-10, 11=auto)
-#define EEPROM_LCD_BRIGHT_ADDR             9    // адрес байта, где хранится яркость LCD (1-10, 11=auto)
+#define EEPROM_LED_BRIGHT_ADDR             8    // прежняя настройка яркости LED
+#define EEPROM_LCD_BRIGHT_ADDR             9    // прежняя настройка яркости LCD
 #define EEPROM_LED_TYPE_ADDR               10   // адрес байта, где хранится режим привязки LED
 #define EEPROM_BRIGHT_THRESHOLD_ADDR       11   // адрес младшего байта порога фоторезистора
 #define EEPROM_BRIGHT_THRESHOLD_MAGIC_ADDR 13   // адрес маркера сохранённого порога фоторезистора
+#define EEPROM_LED_DAY_BRIGHT_ADDR         14   // дневная яркость LED, %
+#define EEPROM_LED_NIGHT_BRIGHT_ADDR       15   // ночная яркость LED, %
+#define EEPROM_LCD_DAY_BRIGHT_ADDR         16   // дневная яркость LCD, %
+#define EEPROM_LCD_NIGHT_BRIGHT_ADDR       17   // ночная яркость LCD, %
+#define EEPROM_BRIGHT_MODES_MAGIC_ADDR     18   // маркер раздельных настроек яркости
 
 // ================= MENU =================
 

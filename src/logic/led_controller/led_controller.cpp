@@ -12,8 +12,8 @@
 namespace LEDController {
 
 // Состояние контроллера.
-static uint8_t s_brightness = LED_BRIGHT_MIN;  // 0..10 - ручная яркость.
-static bool s_isAutoBrightness = true;         // true = авто, false = ручная.
+static uint8_t s_dayBright = BRIGHT_DAY_DEFAULT;
+static uint8_t s_nightBright = LED_BRIGHT_NIGHT_DEFAULT;
 static LEDBindMode s_bindMode = LEDBindMode::CO2;
 static uint8_t s_ledOn = 0;
 static bool s_isBlinking = false;
@@ -26,36 +26,20 @@ static uint8_t s_manualR = 0;
 static uint8_t s_manualG = 0;
 static uint8_t s_manualB = 0;
 
-enum class IndicatorColor : uint8_t { Red, Green, Blue };
+enum class LedColor : uint8_t { Red, Green, Blue };
 enum class CriticalDirection : uint8_t { Below, Above };
 enum class NormalRange : uint8_t { Below, LowerInclusiveUpperExclusive, LowerExclusiveUpperInclusive };
 
-static void setIndicatorColor(uint8_t& r, uint8_t& g, uint8_t& b, IndicatorColor color, AlertStatus status) {
-  r = color == IndicatorColor::Red ? s_ledOn : 0;
-  g = color == IndicatorColor::Green ? s_ledOn : 0;
-  b = color == IndicatorColor::Blue ? s_ledOn : 0;
+static void setLedColor(uint8_t& r, uint8_t& g, uint8_t& b, LedColor color, AlertStatus status) {
+  r = color == LedColor::Red ? s_ledOn : 0;
+  g = color == LedColor::Green ? s_ledOn : 0;
+  b = color == LedColor::Blue ? s_ledOn : 0;
   s_alertStatus = status;
 }
 
 static void updateBrightness() {
-  if (!s_isAutoBrightness || !LightSensor::isReady()) {
-    return;
-  }
-
-  const bool isDark = LightSensor::isDark();
-  if (isDark) {
-#if (LED_MODE == 0)
-    s_ledOn = LED_BRIGHT_MIN;
-#else
-    s_ledOn = 255 - LED_BRIGHT_MIN;
-#endif
-  } else {
-#if (LED_MODE == 0)
-    s_ledOn = LED_BRIGHT_MAX;
-#else
-    s_ledOn = 255 - LED_BRIGHT_MAX;
-#endif
-  }
+  const uint8_t percent = LightSensor::isDark() ? s_nightBright : s_dayBright;
+  s_ledOn = static_cast<uint8_t>((static_cast<uint16_t>(percent) * BRIGHT_PWM_MAX) / BRIGHT_PERCENT_MAX);
 }
 
 static void setRangeColor(uint8_t& r, uint8_t& g, uint8_t& b, float value, float criticalThreshold, float normalMin,
@@ -67,11 +51,11 @@ static void setRangeColor(uint8_t& r, uint8_t& g, uint8_t& b, float value, float
       (normalRange == NormalRange::LowerInclusiveUpperExclusive && value >= normalMin && value < normalMax) ||
       (normalRange == NormalRange::LowerExclusiveUpperInclusive && value > normalMin && value <= normalMax);
   if (isCritical) {
-    setIndicatorColor(r, g, b, IndicatorColor::Red, AlertStatus::Critical);
+    setLedColor(r, g, b, LedColor::Red, AlertStatus::Critical);
   } else if (isNormal) {
-    setIndicatorColor(r, g, b, IndicatorColor::Green, AlertStatus::Normal);
+    setLedColor(r, g, b, LedColor::Green, AlertStatus::Normal);
   } else {
-    setIndicatorColor(r, g, b, IndicatorColor::Blue, AlertStatus::Warning);
+    setLedColor(r, g, b, LedColor::Blue, AlertStatus::Warning);
   }
 }
 
@@ -84,9 +68,9 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
   b = 0;
 
   if (s_isManualColor) {
-    r = s_manualR;
-    g = s_manualG;
-    b = s_manualB;
+    r = static_cast<uint8_t>((static_cast<uint16_t>(s_manualR) * s_ledOn) / BRIGHT_PWM_MAX);
+    g = static_cast<uint8_t>((static_cast<uint16_t>(s_manualG) * s_ledOn) / BRIGHT_PWM_MAX);
+    b = static_cast<uint8_t>((static_cast<uint16_t>(s_manualB) * s_ledOn) / BRIGHT_PWM_MAX);
     s_isBlinking = false;
     s_alertStatus = AlertStatus::Normal;
     return;
@@ -101,7 +85,7 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
                   NormalRange::Below);
     isBlinkThreshold = value >= BLINK_LED_CO2;
 #else
-    setIndicatorColor(r, g, b, IndicatorColor::Green, AlertStatus::Normal);
+    setLedColor(r, g, b, LedColor::Green, AlertStatus::Normal);
 #endif
     break;
   }
@@ -146,7 +130,7 @@ void update() {
 
   if (DEBUG) {
     Serial.print("LED update: brightness=");
-    Serial.print(s_brightness);
+    Serial.print(s_dayBright);
     Serial.print(" ledOn=");
     Serial.println(s_ledOn);
   }
@@ -168,19 +152,20 @@ void setMode(LEDBindMode mode) {
   s_isManualColor = false;
 }
 
-void setBrightness(uint8_t brightness) {
-  if (brightness == LED_BRIGHT_AUTO) {
-    s_isAutoBrightness = true;
+void setBrightness(uint8_t brightness, bool isNight) {
+  if (brightness > BRIGHT_PERCENT_MAX) {
+    brightness = BRIGHT_PERCENT_MAX;
+  }
+  brightness = static_cast<uint8_t>((brightness / BRIGHT_PERCENT_STEP) * BRIGHT_PERCENT_STEP);
+  if (isNight) {
+    s_nightBright = brightness;
   } else {
-    s_isAutoBrightness = false;
-    s_brightness = brightness;
-    // Расчёт ledOn для ручного режима.
-    s_ledOn = static_cast<uint8_t>(brightness * brightness * 2.5);
+    s_dayBright = brightness;
   }
 }
 
-uint8_t getBrightness() {
-  return s_isAutoBrightness ? LED_BRIGHT_AUTO : s_brightness;
+uint8_t getBrightness(bool isNight) {
+  return isNight ? s_nightBright : s_dayBright;
 }
 
 LEDBindMode getMode() {

@@ -28,11 +28,13 @@ void update();
 void setMode(LEDBindMode mode);
 
 /// Устанавливает яркость.
-/// @param brightness Значение 0–10 для ручного режима или 11 для автоматического.
-void setBrightness(uint8_t brightness);
+/// @param brightness Яркость в процентах (0–100).
+/// @param isNight true для ночного режима.
+void setBrightness(uint8_t brightness, bool isNight);
 
-/// Возвращает текущую яркость: 0–10 для ручного режима или 11 для автоматического.
-uint8_t getBrightness();
+/// Возвращает яркость LED в процентах.
+/// @param isNight true для ночного режима.
+uint8_t getBrightness(bool isNight);
 
 /// Возвращает текущий режим привязки к датчику.
 LEDBindMode getMode();
