@@ -6,6 +6,7 @@
 #include "config.h"
 #include "display/custom_chars/custom_chars.h"
 #include "display/display/display.h"
+#include "drivers/bme280/bme280.h"
 #include "drivers/lcd/lcd.h"
 #include "logic/led_controller/led_controller.h"
 #include "ui/time_set/time_set.h"
@@ -17,6 +18,7 @@ namespace ClockSettings {
 static uint16_t s_maxOnData = DEFAULT_MAX_ONDATA;
 static uint16_t s_visibleData = DEFAULT_VIS_ONDATA;
 static uint16_t s_brightThresholdDraft = BRIGHT_THRESHOLD;
+static int8_t s_tempOffsetDraft = TEMP_OFFSET_DEFAULT;
 static UI::MainDisplayMode s_mainDisplayMode = UI::MainDisplayMode::Time;
 static bool s_isBigDigitsEnabled = false;
 static UI::MenuMode s_menuItem = UI::MenuMode::LedBrightDay;                    // выбранный пункт меню
@@ -105,6 +107,8 @@ static uint8_t currentScreenItem(UI::Mode mode) {
     item = static_cast<uint8_t>(s_menuItem);
     if (s_menuItem == UI::MenuMode::BrightThreshold) {
       item = static_cast<uint8_t>(s_brightThresholdDraft);
+    } else if (s_menuItem == UI::MenuMode::TemperatureOffset) {
+      item = static_cast<uint8_t>(s_tempOffsetDraft);
     }
     break;
   case UI::Mode::LED_Mode:
@@ -115,6 +119,9 @@ static uint8_t currentScreenItem(UI::Mode mode) {
     break;
   case UI::Mode::BrightThreshold:
     item = static_cast<uint8_t>(s_brightThresholdDraft);
+    break;
+  case UI::Mode::TemperatureOffset:
+    item = static_cast<uint8_t>(s_tempOffsetDraft);
     break;
   case UI::Mode::GraphVisibility:
     item = s_graphVisibilityIndex;
@@ -251,6 +258,15 @@ static void drawMenu(UI::Mode mode) {
       LCD::write(RUS.D);
       LCD::print("ATA");
       break;
+    case UI::MenuMode::TemperatureOffset:
+      LCD::print("KOPPEK");
+      LCD::write(RUS.TS);
+      LCD::write(RUS.I);
+      LCD::write(RUS.YA);
+      LCD::print(" TEM");
+      LCD::write(RUS.P);
+      LCD::print("EPAT.");
+      break;
     default:
       break;
     }
@@ -361,11 +377,38 @@ static void drawMenu(UI::Mode mode) {
     LCD::setCursor(0, 1);
     LCD::printInt(s_brightThresholdDraft);
   }
+
+  if (mode == UI::Mode::TemperatureOffset) {
+    LCD::setCursor(0, 0);
+    LCD::print("KOPPEK");
+    LCD::write(RUS.TS);
+    LCD::write(RUS.I);
+    LCD::write(RUS.YA);
+    LCD::print(" TEM");
+    LCD::write(RUS.P);
+    LCD::print("EPAT.:");
+    LCD::setCursor(0, 1);
+    const int magnitude = s_tempOffsetDraft < 0 ? -s_tempOffsetDraft : s_tempOffsetDraft;
+    LCD::print(s_tempOffsetDraft < 0 ? "-" : "+");
+    LCD::printInt(magnitude / 10);
+    LCD::print(".");
+    LCD::printInt(magnitude % 10);
+    LCD::print(" ");
+    LCD::write(LCD_DEGREE_CHAR);
+    LCD::print("C");
+  }
 }
 
 void initClockSettings() {
   if (EEPROM.read(EEPROM_MAGIC_ADDR) != EEPROM_MAGIC_VALUE) {
     return;
+  }
+
+  if (EEPROM.read(EEPROM_TEMP_OFFSET_MAGIC_ADDR) == EEPROM_MAGIC_VALUE) {
+    const int offset = static_cast<int>(EEPROM.read(EEPROM_TEMP_OFFSET_ADDR)) + TEMP_OFFSET_MIN;
+    if (offset >= TEMP_OFFSET_MIN && offset <= TEMP_OFFSET_MAX && offset % TEMP_OFFSET_STEP == 0) {
+      BME280::setTempOffset(static_cast<int8_t>(offset));
+    }
   }
 
   s_maxOnData =
@@ -434,6 +477,10 @@ void toggleBigDigits() {
 }
 
 void saveClockSettings() {
+  BME280::setTempOffset(s_tempOffsetDraft);
+  const int8_t tempOffset = BME280::getTempOffset();
+  EEPROM.update(EEPROM_TEMP_OFFSET_ADDR, static_cast<uint8_t>(tempOffset - TEMP_OFFSET_MIN));
+  EEPROM.update(EEPROM_TEMP_OFFSET_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
   EEPROM.write(EEPROM_MAX_ONDATA_ADDR, static_cast<uint8_t>(s_maxOnData & 255U));
   EEPROM.write(EEPROM_MAX_ONDATA_ADDR + 1, static_cast<uint8_t>((s_maxOnData >> 8) & 255U));
   EEPROM.write(EEPROM_VIS_ONDATA_ADDR, static_cast<uint8_t>(s_visibleData & 255U));
@@ -458,12 +505,14 @@ void openMenu() {
   s_menuItem = UI::MenuMode::LedBrightDay;
   s_previousItem = 0xFF;
   s_brightThresholdDraft = LightSensor::getBrightThreshold();
+  s_tempOffsetDraft = BME280::getTempOffset();
   s_lastEventMs = millis();
 }
 
 bool updateClockSettings(UI::Mode& mode) {
   const bool isSettingsMode = mode == UI::Mode::Menu || mode == UI::Mode::LED_Mode || mode == UI::Mode::Brightness ||
-                              mode == UI::Mode::BrightThreshold || mode == UI::Mode::GraphVisibility;
+                              mode == UI::Mode::BrightThreshold || mode == UI::Mode::TemperatureOffset ||
+                              mode == UI::Mode::GraphVisibility;
   if (isSettingsMode && millis() - s_lastEventMs >= MENU_IDLE_TIMEOUT_MS) {
     mode = UI::Mode::Clock;
     return true;
@@ -477,7 +526,8 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
   }
 
   const bool isSettingsMode = mode == UI::Mode::Menu || mode == UI::Mode::LED_Mode || mode == UI::Mode::Brightness ||
-                              mode == UI::Mode::BrightThreshold || mode == UI::Mode::GraphVisibility;
+                              mode == UI::Mode::BrightThreshold || mode == UI::Mode::TemperatureOffset ||
+                              mode == UI::Mode::GraphVisibility;
   if (isSettingsMode) {
     s_lastEventMs = millis();
   }
@@ -545,6 +595,17 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       return true;
     }
 
+    if (mode == UI::Mode::TemperatureOffset) {
+      if (isForward) {
+        s_tempOffsetDraft = static_cast<int8_t>(
+            s_tempOffsetDraft >= TEMP_OFFSET_MAX ? TEMP_OFFSET_MIN : s_tempOffsetDraft + TEMP_OFFSET_STEP);
+      } else {
+        s_tempOffsetDraft = static_cast<int8_t>(
+            s_tempOffsetDraft <= TEMP_OFFSET_MIN ? TEMP_OFFSET_MAX : s_tempOffsetDraft - TEMP_OFFSET_STEP);
+      }
+      return true;
+    }
+
     if (mode == UI::Mode::GraphVisibility) {
       toggleGraphVisibility(s_graphVisibilityIndex);
       return true;
@@ -592,6 +653,7 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
   case UI::Mode::LED_Mode:
   case UI::Mode::Brightness:
   case UI::Mode::BrightThreshold:
+  case UI::Mode::TemperatureOffset:
     mode = UI::Mode::Menu;
     s_menuItem = UI::MenuMode::Save;
     break;
@@ -621,6 +683,9 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
     if (s_menuItem == UI::MenuMode::BrightThreshold) {
       s_brightThresholdDraft = LightSensor::getBrightThreshold();
       mode = UI::Mode::BrightThreshold;
+    }
+    if (s_menuItem == UI::MenuMode::TemperatureOffset) {
+      mode = UI::Mode::TemperatureOffset;
     }
     if (isGraphItem) {
       s_graphVisibilityIndex = static_cast<uint8_t>(s_menuItem) - static_cast<uint8_t>(UI::MenuMode::GraphCO2Hour);

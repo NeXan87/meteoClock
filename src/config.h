@@ -101,8 +101,12 @@
 
 // ================= SENSOR LOGIC =================
 
-#define SENS_TIME   10000    // частота опроса датчиков
-#define TEMP_OFFSET (-5.0F)  // поправка на температуру (реальная = измеренная + TEMP_OFFSET)
+#define SENS_TIME           10000  // частота опроса датчиков
+#define TEMP_OFFSET_DEFAULT (-50)  // поправка температуры по умолчанию, в десятых °C
+#define TEMP_OFFSET_MIN     (-90)  // минимальная поправка, в десятых °C
+#define TEMP_OFFSET_MAX     90     // максимальная поправка, в десятых °C
+#define TEMP_OFFSET_STEP    5      // шаг поправки, в десятых °C
+#define LCD_DEGREE_CHAR     239    // код знака градуса на LCD
 
 // ================= DISPLAY LOGIC =================
 
@@ -184,6 +188,8 @@
 #define EEPROM_LCD_DAY_BRIGHT_ADDR         16   // дневная яркость LCD, %
 #define EEPROM_LCD_NIGHT_BRIGHT_ADDR       17   // ночная яркость LCD, %
 #define EEPROM_BRIGHT_MODES_MAGIC_ADDR     18   // маркер раздельных настроек яркости
+#define EEPROM_TEMP_OFFSET_ADDR            19   // поправка температуры со смещением на -TEMP_OFFSET_MIN
+#define EEPROM_TEMP_OFFSET_MAGIC_ADDR      20   // маркер сохранённой поправки температуры
 
 // ================= MENU =================
 

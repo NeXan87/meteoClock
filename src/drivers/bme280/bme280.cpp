@@ -33,6 +33,7 @@ struct Calibration {
 Calibration s_calibration = {};
 int32_t s_tFine = 0;
 float s_temp = 0.0F;
+int8_t s_tempOffset = TEMP_OFFSET_DEFAULT;
 float s_hum = 0.0F;
 float s_pres = 0.0F;
 unsigned long s_measurementCount = 0;
@@ -238,7 +239,17 @@ void update() {
 }
 
 float getTemp() {
-  return s_temp;
+  return s_temp + (static_cast<float>(s_tempOffset) / 10.0F);
+}
+
+void setTempOffset(int8_t offset) {
+  if (offset >= TEMP_OFFSET_MIN && offset <= TEMP_OFFSET_MAX && offset % TEMP_OFFSET_STEP == 0) {
+    s_tempOffset = offset;
+  }
+}
+
+int8_t getTempOffset() {
+  return s_tempOffset;
 }
 
 float getHumidity() {
