@@ -1,6 +1,7 @@
 #include "display/display_digits/display_digits.h"
 
 #include <Arduino.h>
+#include <avr/pgmspace.h>
 
 #include "drivers/lcd/lcd.h"
 
@@ -17,18 +18,18 @@ static uint8_t s_ut[8] = {0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b00000, 
 static uint8_t s_ku[8] = {0b00000, 0b00000, 0b00000, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000};
 static uint8_t s_kd[8] = {0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b00000, 0b00000, 0b00000};
 
-static void digSeg(int x, int y, uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint8_t e, uint8_t f) {
+static void digSeg(int x, int y, const uint8_t* segments) {
   LCD::setCursor(static_cast<uint8_t>(x), static_cast<uint8_t>(y));
-  LCD::write(a);
-  LCD::write(b);
-  LCD::write(c);
+  for (uint8_t i = 0; i < 3; ++i) {
+    LCD::write(pgm_read_byte(&segments[i]));
+  }
   if (x <= 11) {
     LCD::print(" ");
   }
   LCD::setCursor(static_cast<uint8_t>(x), static_cast<uint8_t>(y + 1));
-  LCD::write(d);
-  LCD::write(e);
-  LCD::write(f);
+  for (uint8_t i = 3; i < 6; ++i) {
+    LCD::write(pgm_read_byte(&segments[i]));
+  }
   if (x <= 11) {
     LCD::print(" ");
   }
@@ -53,25 +54,29 @@ void loadChars(bool isBig) {
 }
 
 void drawDigit(int digit, int x, int y, bool isBig) {
-  static const uint8_t small[11][6] = {
+  static const uint8_t small[11][6] PROGMEM = {
       {255, 1, 255, 255, 2, 255}, {32, 255, 32, 32, 255, 32}, {3, 3, 255, 255, 4, 4},   {3, 3, 255, 4, 4, 255},
       {255, 0, 255, 5, 5, 255},   {255, 3, 3, 4, 4, 255},     {255, 3, 3, 255, 4, 255}, {1, 1, 255, 32, 255, 32},
       {255, 3, 255, 255, 4, 255}, {255, 3, 255, 4, 4, 255},   {32, 32, 32, 32, 32, 32}};
-  static const uint8_t big[11][12] = {
+  static const uint8_t big[11][12] PROGMEM = {
       {255, 0, 255, 255, 32, 255, 255, 32, 255, 255, 3, 255}, {32, 255, 32, 32, 255, 32, 32, 255, 32, 32, 255, 32},
       {0, 0, 255, 1, 1, 255, 255, 2, 2, 255, 3, 3},           {0, 0, 255, 1, 1, 255, 2, 2, 255, 3, 3, 255},
       {255, 32, 255, 255, 1, 255, 2, 2, 255, 32, 32, 255},    {255, 0, 0, 255, 1, 1, 2, 2, 255, 3, 3, 255},
       {255, 0, 0, 255, 1, 1, 255, 2, 255, 255, 3, 255},       {0, 0, 255, 32, 32, 255, 32, 255, 32, 32, 255, 32},
       {255, 0, 255, 255, 1, 255, 255, 2, 255, 255, 3, 255},   {255, 0, 255, 255, 1, 255, 2, 2, 255, 3, 3, 255},
       {32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32}};
+  static_assert(sizeof(small) == 11 * 6, "small digit table dimensions changed");
+  static_assert(sizeof(big) == 11 * 12, "big digit table dimensions changed");
+
   if (digit < 0 || digit > 10) {
     return;
   }
+
   if (isBig) {
-    digSeg(x, y, big[digit][0], big[digit][1], big[digit][2], big[digit][3], big[digit][4], big[digit][5]);
-    digSeg(x, y + 2, big[digit][6], big[digit][7], big[digit][8], big[digit][9], big[digit][10], big[digit][11]);
+    digSeg(x, y, &big[digit][0]);
+    digSeg(x, y + 2, &big[digit][6]);
   } else {
-    digSeg(x, y, small[digit][0], small[digit][1], small[digit][2], small[digit][3], small[digit][4], small[digit][5]);
+    digSeg(x, y, &small[digit][0]);
   }
 }
 

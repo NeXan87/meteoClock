@@ -29,7 +29,7 @@ PlatformIO — источник итогового сравнения после
 
 ## Приоритетные задачи
 
-### [ ] P1 — переместить таблицы цифр из SRAM во Flash
+### [x] P1 — переместить таблицы цифр из SRAM во Flash
 
 **Файлы:** `src/display/display_digits/display_digits.cpp`.
 
