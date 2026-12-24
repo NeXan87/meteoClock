@@ -28,6 +28,11 @@ static UI::Mode s_previousMode = UI::Mode::Menu;
 static uint8_t s_previousItem = 0xFF;  // пункт/уровень на экране при последней очистке; 0xFF — заведомо не совпадает
 static bool s_isPreviousGraphVisible = false;
 static unsigned long s_lastEventMs = 0;
+static uint8_t s_ledDayBrightnessOriginal = 0;
+static uint8_t s_ledNightBrightnessOriginal = 0;
+static uint8_t s_lcdDayBrightnessOriginal = 0;
+static uint8_t s_lcdNightBrightnessOriginal = 0;
+static uint16_t s_brightThresholdOriginal = BRIGHT_THRESHOLD;
 
 static bool isNightBrightnessItem() {
   return s_menuItem == UI::MenuMode::LedBrightNight || s_menuItem == UI::MenuMode::LcdBrightNight;
@@ -40,6 +45,15 @@ static bool isLedBrightnessItem() {
 static uint8_t getBrightnessValue() {
   const bool isNight = isNightBrightnessItem();
   return isLedBrightnessItem() ? LEDController::getBrightness(isNight) : Display::getBrightness(isNight);
+}
+
+static void restorePreviewSettings() {
+  LEDController::setBrightness(s_ledDayBrightnessOriginal, false);
+  LEDController::setBrightness(s_ledNightBrightnessOriginal, true);
+  Display::setBrightness(s_lcdDayBrightnessOriginal, false);
+  Display::setBrightness(s_lcdNightBrightnessOriginal, true);
+  LightSensor::setBrightThreshold(s_brightThresholdOriginal);
+  s_brightThresholdDraft = s_brightThresholdOriginal;
 }
 
 static void drawLedName() {
@@ -505,6 +519,11 @@ void openMenu() {
   s_menuItem = UI::MenuMode::LedBrightDay;
   s_previousItem = 0xFF;
   s_brightThresholdDraft = LightSensor::getBrightThreshold();
+  s_ledDayBrightnessOriginal = LEDController::getBrightness(false);
+  s_ledNightBrightnessOriginal = LEDController::getBrightness(true);
+  s_lcdDayBrightnessOriginal = Display::getBrightness(false);
+  s_lcdNightBrightnessOriginal = Display::getBrightness(true);
+  s_brightThresholdOriginal = s_brightThresholdDraft;
   s_tempOffsetDraft = BME280::getTempOffset();
   s_lastEventMs = millis();
 }
@@ -514,6 +533,7 @@ bool updateClockSettings(UI::Mode& mode) {
                               mode == UI::Mode::BrightThreshold || mode == UI::Mode::TemperatureOffset ||
                               mode == UI::Mode::GraphVisibility;
   if (isSettingsMode && millis() - s_lastEventMs >= MENU_IDLE_TIMEOUT_MS) {
+    restorePreviewSettings();
     mode = UI::Mode::Clock;
     return true;
   }
@@ -592,6 +612,7 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
         nextThreshold = static_cast<uint16_t>(currentThreshold - BRIGHT_THRESHOLD_STEP);
       }
       s_brightThresholdDraft = nextThreshold;
+      LightSensor::setBrightThreshold(s_brightThresholdDraft);
       return true;
     }
 
@@ -667,6 +688,9 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       TimeSet::startTimeSet();
       mode = UI::Mode::TimeSet;
     } else if (isLeaveItem) {
+      if (s_menuItem == UI::MenuMode::Exit) {
+        restorePreviewSettings();
+      }
       mode = UI::Mode::Clock;
     }
     if (s_menuItem == UI::MenuMode::Save) {
