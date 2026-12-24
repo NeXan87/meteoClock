@@ -21,6 +21,7 @@ static UI::MainDisplayMode s_mainDisplayMode = UI::MainDisplayMode::Time;
 static bool s_isBigDigitsEnabled = false;
 static UI::MenuMode s_menuItem = UI::MenuMode::LedBright;                             // выбранный пункт меню
 static LEDController::LEDBindMode s_indicatorItem = LEDController::LEDBindMode::CO2;  // выбранный режим индикатора
+static uint8_t s_graphVisibilityIndex = 0;
 static UI::Mode s_previousMode = UI::Mode::Menu;
 static uint8_t s_previousItem = 0xFF;  // пункт/уровень на экране при последней очистке; 0xFF — заведомо не совпадает
 static bool s_isPreviousGraphVisible = false;
@@ -90,19 +91,83 @@ static uint8_t currentScreenItem(UI::Mode mode) {
   case UI::Mode::BrightThreshold:
     item = static_cast<uint8_t>(s_brightThresholdDraft);
     break;
+  case UI::Mode::GraphVisibility:
+    item = s_graphVisibilityIndex;
+    break;
   default:
     break;
   }
   return item;
 }
 
+static void drawGraphVisibility() {
+  const UI::MenuMode graphItem =
+      static_cast<UI::MenuMode>(static_cast<uint8_t>(UI::MenuMode::GraphCO2Hour) + s_graphVisibilityIndex);
+
+  LCD::setCursor(0, 0);
+  LCD::write(RUS.G);
+  LCD::print("PA");
+  LCD::write(RUS.F);
+  LCD::write(RUS.I);
+  LCD::print("K: ");
+  if (graphItem <= UI::MenuMode::GraphCO2Day) {
+    LCD::print("CO2");
+  } else if (graphItem <= UI::MenuMode::GraphHumDay) {
+    LCD::print("B");
+    LCD::write(RUS.L);
+    LCD::print("A");
+    LCD::write(RUS.ZH);
+    LCD::print("H.");
+  } else if (graphItem <= UI::MenuMode::GraphTempDay) {
+    LCD::print("TEM");
+    LCD::write(RUS.P);
+    LCD::print(".");
+  } else {
+    LCD::write(RUS.D);
+    LCD::print("AB");
+    LCD::write(RUS.L);
+    LCD::print(".");
+  }
+  LCD::print(" ");
+  if ((s_graphVisibilityIndex & 1U) == 0U) {
+    LCD::write(RUS.CH);
+    LCD::print("AC");
+  } else {
+    LCD::write(RUS.D);
+    LCD::print("EH");
+    LCD::write(RUS.sft);
+  }
+
+  LCD::setCursor(0, 1);
+  LCD::print("B");
+  LCD::write(RUS.I);
+  LCD::write(RUS.D);
+  LCD::write(RUS.I);
+  LCD::print("MOCT");
+  LCD::write(RUS.sft);
+  LCD::print(": ");
+  if ((getVisibleData() & (1U << s_graphVisibilityIndex)) != 0U) {
+    LCD::print("BK");
+    LCD::write(RUS.L);
+  } else {
+    LCD::print("OTK");
+    LCD::write(RUS.L);
+  }
+}
+
 static void drawMenu(UI::Mode mode) {
   const uint8_t currentItem = currentScreenItem(mode);
-  const bool isGraphItem =
-      mode == UI::Mode::Menu && s_menuItem >= UI::MenuMode::GraphCO2Hour && s_menuItem <= UI::MenuMode::GraphPressDay;
+  const bool isGraphMenuItem = s_menuItem >= UI::MenuMode::GraphCO2Hour && s_menuItem <= UI::MenuMode::GraphPressDay;
+  const bool isGraphEditor = mode == UI::Mode::GraphVisibility;
+  uint8_t graphIndex = 0;
+  if (isGraphEditor) {
+    graphIndex = s_graphVisibilityIndex;
+  } else if (isGraphMenuItem) {
+    graphIndex = static_cast<uint8_t>(s_menuItem) - static_cast<uint8_t>(UI::MenuMode::GraphCO2Hour);
+  }
+  const bool isGraphItem = (mode == UI::Mode::Menu && isGraphMenuItem) || isGraphEditor;
   bool isGraphVisible = false;
   if (isGraphItem) {
-    const uint8_t graphIndex = static_cast<uint8_t>(s_menuItem) - static_cast<uint8_t>(UI::MenuMode::GraphCO2Hour);
     isGraphVisible = (getVisibleData() & (1U << graphIndex)) != 0U;
   }
   const bool isScreenChanged = s_previousMode != mode || s_previousItem != currentItem ||
@@ -160,11 +225,12 @@ static void drawMenu(UI::Mode mode) {
     }
 
     if (isGraphItem) {
-      const uint8_t graphIndex = static_cast<uint8_t>(s_menuItem) - static_cast<uint8_t>(UI::MenuMode::GraphCO2Hour);
-      const bool isCo2Graph = s_menuItem >= UI::MenuMode::GraphCO2Hour && s_menuItem <= UI::MenuMode::GraphCO2Day;
-      const bool isHumGraph = s_menuItem >= UI::MenuMode::GraphHumHour && s_menuItem <= UI::MenuMode::GraphHumDay;
-      const bool isTempGraph = s_menuItem >= UI::MenuMode::GraphTempHour && s_menuItem <= UI::MenuMode::GraphTempDay;
-      const bool isPressGraph = s_menuItem >= UI::MenuMode::GraphPressHour && s_menuItem <= UI::MenuMode::GraphPressDay;
+      const UI::MenuMode graphItem =
+          static_cast<UI::MenuMode>(static_cast<uint8_t>(UI::MenuMode::GraphCO2Hour) + graphIndex);
+      const bool isCo2Graph = graphItem >= UI::MenuMode::GraphCO2Hour && graphItem <= UI::MenuMode::GraphCO2Day;
+      const bool isHumGraph = graphItem >= UI::MenuMode::GraphHumHour && graphItem <= UI::MenuMode::GraphHumDay;
+      const bool isTempGraph = graphItem >= UI::MenuMode::GraphTempHour && graphItem <= UI::MenuMode::GraphTempDay;
+      const bool isPressGraph = graphItem >= UI::MenuMode::GraphPressHour && graphItem <= UI::MenuMode::GraphPressDay;
       const bool isHourGraph = (graphIndex & 1U) == 0U;
 
       LCD::setCursor(10, 0);
@@ -199,24 +265,18 @@ static void drawMenu(UI::Mode mode) {
       if (isHourGraph) {
         LCD::setCursor(9, 1);
         LCD::write(RUS.CH);
-        LCD::print("AC:");
+        LCD::print("AC");
       } else {
         LCD::setCursor(9, 1);
         LCD::write(RUS.D);
         LCD::print("EH");
         LCD::write(RUS.sft);
-        LCD::print(":");
-      }
-
-      if ((getVisibleData() & (1U << graphIndex)) != 0U) {
-        LCD::print("BK");
-        LCD::write(RUS.L);
-        LCD::print("  ");
-      } else {
-        LCD::print("OTK");
-        LCD::write(RUS.L);
       }
     }
+  }
+
+  if (isGraphEditor) {
+    drawGraphVisibility();
   }
 
   if (mode == UI::Mode::LED_Mode) {
@@ -374,7 +434,8 @@ void openMenu() {
 
 bool updateClockSettings(UI::Mode& mode) {
   const bool isSettingsMode = mode == UI::Mode::Menu || mode == UI::Mode::LED_Mode || mode == UI::Mode::LED_Bright ||
-                              mode == UI::Mode::LED_Manual || mode == UI::Mode::BrightThreshold;
+                              mode == UI::Mode::LED_Manual || mode == UI::Mode::BrightThreshold ||
+                              mode == UI::Mode::GraphVisibility;
   if (isSettingsMode && millis() - s_lastEventMs >= MENU_IDLE_TIMEOUT_MS) {
     mode = UI::Mode::Clock;
     return true;
@@ -388,7 +449,8 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
   }
 
   const bool isSettingsMode = mode == UI::Mode::Menu || mode == UI::Mode::LED_Mode || mode == UI::Mode::LED_Bright ||
-                              mode == UI::Mode::LED_Manual || mode == UI::Mode::BrightThreshold;
+                              mode == UI::Mode::LED_Manual || mode == UI::Mode::BrightThreshold ||
+                              mode == UI::Mode::GraphVisibility;
   if (isSettingsMode) {
     s_lastEventMs = millis();
   }
@@ -479,6 +541,11 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       return true;
     }
 
+    if (mode == UI::Mode::GraphVisibility) {
+      toggleGraphVisibility(s_graphVisibilityIndex);
+      return true;
+    }
+
     if (mode != UI::Mode::Menu) {
       return false;
     }
@@ -525,6 +592,9 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
     mode = UI::Mode::Menu;
     s_menuItem = UI::MenuMode::Save;
     break;
+  case UI::Mode::GraphVisibility:
+    mode = UI::Mode::Menu;
+    break;
   case UI::Mode::Menu: {
     const bool isLeaveItem = s_menuItem == UI::MenuMode::Exit || s_menuItem == UI::MenuMode::Save;
     const bool isGraphItem = s_menuItem >= UI::MenuMode::GraphCO2Hour && s_menuItem <= UI::MenuMode::GraphPressDay;
@@ -552,7 +622,8 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       mode = UI::Mode::BrightThreshold;
     }
     if (isGraphItem) {
-      toggleGraphVisibility(static_cast<uint8_t>(s_menuItem) - static_cast<uint8_t>(UI::MenuMode::GraphCO2Hour));
+      s_graphVisibilityIndex = static_cast<uint8_t>(s_menuItem) - static_cast<uint8_t>(UI::MenuMode::GraphCO2Hour);
+      mode = UI::Mode::GraphVisibility;
     }
     if (s_menuItem == UI::MenuMode::Exit) {
       s_menuItem = UI::MenuMode::LedBright;

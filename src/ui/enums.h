@@ -24,6 +24,7 @@ enum class Mode : uint8_t {
   LED_Bright,       // яркость LCD
   LED_Manual,       // ручной режим LED
   BrightThreshold,  // порог ночного режима
+  GraphVisibility,  // видимость выбранного графика
   Menu              // главное меню
 };
 
