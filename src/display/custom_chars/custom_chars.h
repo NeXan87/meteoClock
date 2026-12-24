@@ -1,57 +1,57 @@
 #pragma once
 #include <Arduino.h>
 
-struct RUS_CHARS {
-    // Заглавные буквы
-    const byte B = 160;    // Б
-    const byte G = 161;    // Г
-    const byte D = 224;    // Д
-    const byte YO = 162;   // Ё
-    const byte ZH = 163;   // Ж
-    const byte Z = 164;    // З
-    const byte I = 165;    // И
-    const byte J = 166;    // Й
-    const byte L = 167;    // Л
-    const byte P = 168;    // П
-    const byte U = 169;    // У
-    const byte F = 170;    // Ф
-    const byte TS = 225;   // Ц
-    const byte CH = 171;   // Ч
-    const byte SH = 172;   // Ш
-    const byte SHH = 226;  // Щ
-    const byte SLD = 173;  // Ъ
-    const byte Y = 174;    // Ы
-    const byte E = 175;    // Э
-    const byte YU = 176;   // Ю
-    const byte YA = 177;   // Я
+namespace RUS {
 
-    // Строчные буквы
-    const byte b = 178;    // б
-    const byte v = 179;    // в
-    const byte g = 180;    // г
-    const byte d = 227;    // д
-    const byte yo = 181;   // ё
-    const byte zh = 182;   // ж
-    const byte z = 183;    // з
-    const byte i = 184;    // и
-    const byte j = 185;    // й
-    const byte k = 186;    // к
-    const byte l = 187;    // л
-    const byte m = 188;    // м
-    const byte n = 189;    // н
-    const byte p = 190;    // п
-    const byte t = 191;    // т
-    const byte f = 228;    // ф
-    const byte ts = 229;   // ц
-    const byte ch = 192;   // ч
-    const byte sh = 193;   // ш
-    const byte shh = 230;  // щ
-    const byte sld = 194;  // ъ
-    const byte y = 195;    // ы
-    const byte sft = 196;  // ь
-    const byte e = 197;    // э
-    const byte yu = 198;   // ю
-    const byte ya = 199;   // я
+enum : byte {
+  B = 160,    // Б
+  G = 161,    // Г
+  D = 224,    // Д
+  YO = 162,   // Ё
+  ZH = 163,   // Ж
+  Z = 164,    // З
+  I = 165,    // И
+  J = 166,    // Й
+  L = 167,    // Л
+  P = 168,    // П
+  U = 169,    // У
+  F = 170,    // Ф
+  TS = 225,   // Ц
+  CH = 171,   // Ч
+  SH = 172,   // Ш
+  SHH = 226,  // Щ
+  SLD = 173,  // Ъ
+  Y = 174,    // Ы
+  E = 175,    // Э
+  YU = 176,   // Ю
+  YA = 177,   // Я
+
+  b = 178,    // б
+  v = 179,    // в
+  g = 180,    // г
+  d = 227,    // д
+  yo = 181,   // ё
+  zh = 182,   // ж
+  z = 183,    // з
+  i = 184,    // и
+  j = 185,    // й
+  k = 186,    // к
+  l = 187,    // л
+  m = 188,    // м
+  n = 189,    // н
+  p = 190,    // п
+  t = 191,    // т
+  f = 228,    // ф
+  ts = 229,   // ц
+  ch = 192,   // ч
+  sh = 193,   // ш
+  shh = 230,  // щ
+  sld = 194,  // ъ
+  y = 195,    // ы
+  sft = 196,  // ь
+  e = 197,    // э
+  yu = 198,   // ю
+  ya = 199    // я
 };
 
-extern RUS_CHARS RUS;
+}  // namespace RUS

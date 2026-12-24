@@ -219,14 +219,14 @@ void drawBlinkField(bool isBlinkOn) {
 void draw(bool isBlinkOn) {
   LCD::setCursor(0, 0);
   LCD::print("HACTPO");
-  LCD::write(RUS.J);
+  LCD::write(RUS::J);
   LCD::print("KA BPEMEH");
-  LCD::write(RUS.I);
+  LCD::write(RUS::I);
   LCD::print("   ");
 
   LCD::setCursor(0, 1);
   LCD::print("BPEM");
-  LCD::write(RUS.YA);
+  LCD::write(RUS::YA);
   LCD::print(": ");
   printTwoDigits(s_values.hours);
   LCD::print(":");
@@ -234,7 +234,7 @@ void draw(bool isBlinkOn) {
   LCD::print("        ");
 
   LCD::setCursor(0, 2);
-  LCD::write(RUS.D);
+  LCD::write(RUS::D);
   LCD::print("ATA: ");
   printTwoDigits(s_values.date.day);
   LCD::print(".");
@@ -248,14 +248,14 @@ void draw(bool isBlinkOn) {
 
   LCD::setCursor(0, 3);
   LCD::print("1:+ 2:- ");
-  LCD::write(RUS.U);
-  LCD::write(RUS.D);
+  LCD::write(RUS::U);
+  LCD::write(RUS::D);
   LCD::print("EP");
-  LCD::write(RUS.ZH);
+  LCD::write(RUS::ZH);
   LCD::print(":");
-  LCD::write(RUS.D);
+  LCD::write(RUS::D);
   LCD::print("A");
-  LCD::write(RUS.L);
+  LCD::write(RUS::L);
   LCD::print("EE");
 }
 
