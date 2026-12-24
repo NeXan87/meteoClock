@@ -9,16 +9,17 @@ namespace LightSensor {
 static bool s_isDark = false;
 static bool s_isReady = false;
 static unsigned long s_brightTimer = 0;
+static uint16_t s_brightThreshold = BRIGHT_THRESHOLD;
 
 static void checkBrightness() {
   const int photoValue = analogRead(PHOTO);
 
   // Гистерезис сохраняет исходное состояние до уверенного пересечения порога.
   if (s_isDark) {
-    if (photoValue > BRIGHT_THRESHOLD + BRIGHT_HYSTERESYS) {
+    if (photoValue > static_cast<int>(s_brightThreshold) + BRIGHT_HYSTERESYS) {
       s_isDark = false;
     }
-  } else if (photoValue < BRIGHT_THRESHOLD - BRIGHT_HYSTERESYS) {
+  } else if (photoValue <= static_cast<int>(s_brightThreshold)) {
     s_isDark = true;
   }
   s_isReady = true;
@@ -45,6 +46,22 @@ bool isDark() {
 
 bool isReady() {
   return s_isReady;
+}
+
+uint16_t getBrightThreshold() {
+  return s_brightThreshold;
+}
+
+void setBrightThreshold(uint16_t threshold) {
+  if (threshold < BRIGHT_THRESHOLD_MIN) {
+    s_brightThreshold = BRIGHT_THRESHOLD_MIN;
+  } else if (threshold > BRIGHT_THRESHOLD_MAX) {
+    s_brightThreshold = BRIGHT_THRESHOLD_MAX;
+  } else {
+    const uint16_t rangeOffset = static_cast<uint16_t>(threshold - BRIGHT_THRESHOLD_MIN);
+    s_brightThreshold =
+        static_cast<uint16_t>(BRIGHT_THRESHOLD_MIN + ((rangeOffset / BRIGHT_THRESHOLD_STEP) * BRIGHT_THRESHOLD_STEP));
+  }
 }
 
 }  // namespace LightSensor

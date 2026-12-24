@@ -10,6 +10,11 @@ namespace ClockSettings {
 /// Загружает настройки отображения и графиков из EEPROM.
 void initClockSettings();
 
+/// Завершает меню настроек по таймауту бездействия.
+/// @param mode Текущий режим UI; переводится в часы при таймауте.
+/// @return true, если режим был изменён.
+bool updateClockSettings(UI::Mode& mode);
+
 /// Возвращает маску графиков, использующих автоматический масштаб.
 uint16_t getMaxOnData();
 

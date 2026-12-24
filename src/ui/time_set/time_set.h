@@ -32,4 +32,8 @@ bool isTimeSetActive();
 /// @param isBlinkOn true, когда выбранное поле должно отображаться.
 void draw(bool isBlinkOn);
 
+/// Обновляет только выбранное поле для мигания, не перерисовывая заголовки.
+/// @param isBlinkOn true, когда выбранное поле должно отображаться.
+void drawBlinkField(bool isBlinkOn);
+
 }  // namespace TimeSet

@@ -45,8 +45,11 @@ void tick() {
     }
 
     const bool blinkOn = RTC::isDotOn();
-    if (event != Button::Event::NONE || blinkOn != timeSetBlinkState) {
+    if (event != Button::Event::NONE) {
       TimeSet::draw(blinkOn);
+      timeSetBlinkState = blinkOn;
+    } else if (blinkOn != timeSetBlinkState) {
+      TimeSet::drawBlinkField(blinkOn);
       timeSetBlinkState = blinkOn;
     }
     return;
@@ -79,6 +82,12 @@ void tick() {
       }
     }
     isChanged = true;
+  }
+
+  if (ClockSettings::updateClockSettings(mode)) {
+    Display::clear();
+    MainDisplay::resetState();
+    return;
   }
 
   if (isChanged) {

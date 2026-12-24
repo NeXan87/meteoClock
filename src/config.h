@@ -25,13 +25,16 @@
 #define PHOTO                          A3    // аналоговый вход фоторезистора (A3)
 #define BRIGHT_CONTROL                 1     // 0 - запретить, 1 - разрешить автоматическую регулировку
 #define BRIGHT_THRESHOLD               250   // порог для фоторезистора (0-1023)
-#define BRIGHT_HYSTERESYS              50    // гистерезис для автоматической яркости
+#define BRIGHT_THRESHOLD_MIN           10    // минимальный настраиваемый порог ночного режима
+#define BRIGHT_THRESHOLD_MAX           500   // максимальный настраиваемый порог ночного режима
+#define BRIGHT_THRESHOLD_STEP          10    // шаг изменения порога ночного режима
+#define BRIGHT_HYSTERESYS              15    // гистерезис для автоматической яркости
 #define LIGHT_SENSOR_CHECK_INTERVAL_MS 2000  // интервал проверки освещённости (мс)
 #define LED_BRIGHT_MAX                 10    // максимальная яркость rgb-светодиода (0-255)
 #define LED_BRIGHT_MIN                 0     // минимальная яркость rgb-светодиода (0-255)
 #define LCD_BRIGHT_MAX                 255   // максимальная яркость подсветки LCD
-#define LCD_BRIGHT_MIN                 6     // минимальная яркость подсветки LCD
-#define LCD_BRIGHT_LEVEL_MIN           0     // минимальный уровень ручной яркости LCD
+#define LCD_BRIGHT_MIN                 26    // минимальная яркость подсветки LCD (около 10%)
+#define LCD_BRIGHT_LEVEL_MIN           1     // минимальный уровень ручной яркости LCD (10%)
 #define LCD_BRIGHT_LEVEL_MAX           10    // максимальный уровень ручной яркости LCD
 #define LCD_BRIGHT_AUTO                11    // значение яркости LCD, означающее "авто"
 
@@ -165,18 +168,26 @@
 
 // ================= EEPROM =================
 
-#define EEPROM_MAGIC_ADDR        0    // адрес ячейки с магическим маркером настроек
-#define EEPROM_MAGIC_VALUE       122  // значение-маркер, подтверждающее сохранённые настройки
-#define EEPROM_MAX_ONDATA_ADDR   2    // адрес младшего байта MAX_ONDATA в EEPROM
-#define EEPROM_VIS_ONDATA_ADDR   4    // адрес младшего байта VIS_ONDATA в EEPROM
-#define EEPROM_MAIN_DISPLAY_ADDR 6    // адрес байта, где хранится MainDisplayMode
-#define EEPROM_BIGDIG_ADDR       7    // адрес байта, где хранится флаг больших цифр (0/1)
-#define EEPROM_LED_BRIGHT_ADDR   8    // адрес байта, где хранится яркость LED (0-10, 11=auto)
-#define EEPROM_LCD_BRIGHT_ADDR   9    // адрес байта, где хранится яркость LCD (0-10, 11=auto)
-#define EEPROM_LED_TYPE_ADDR     10   // адрес байта, где хранится режим привязки LED
+#define EEPROM_MAGIC_ADDR                  0    // адрес ячейки с магическим маркером настроек
+#define EEPROM_MAGIC_VALUE                 122  // значение-маркер, подтверждающее сохранённые настройки
+#define EEPROM_MAX_ONDATA_ADDR             2    // адрес младшего байта MAX_ONDATA в EEPROM
+#define EEPROM_VIS_ONDATA_ADDR             4    // адрес младшего байта VIS_ONDATA в EEPROM
+#define EEPROM_MAIN_DISPLAY_ADDR           6    // адрес байта, где хранится MainDisplayMode
+#define EEPROM_BIGDIG_ADDR                 7    // адрес байта, где хранится флаг больших цифр (0/1)
+#define EEPROM_LED_BRIGHT_ADDR             8    // адрес байта, где хранится яркость LED (0-10, 11=auto)
+#define EEPROM_LCD_BRIGHT_ADDR             9    // адрес байта, где хранится яркость LCD (1-10, 11=auto)
+#define EEPROM_LED_TYPE_ADDR               10   // адрес байта, где хранится режим привязки LED
+#define EEPROM_BRIGHT_THRESHOLD_ADDR       11   // адрес младшего байта порога фоторезистора
+#define EEPROM_BRIGHT_THRESHOLD_MAGIC_ADDR 13   // адрес маркера сохранённого порога фоторезистора
 
 // ================= MENU =================
 
-#define TIME_SET_TIMEOUT_MS 15000UL  // выход без сохранения при бездействии
-#define TIME_SET_YEAR_MIN   2000     // первый доступный год
-#define TIME_SET_YEAR_MAX   2099     // последний доступный год
+#define TIME_SET_TIMEOUT_MS     15000UL  // выход без сохранения при бездействии
+#define MENU_IDLE_TIMEOUT_MS    15000UL  // выход из меню настроек при бездействии
+#define TIME_SET_YEAR_MIN       2000     // первый доступный год
+#define TIME_SET_YEAR_MAX       2099     // последний доступный год
+#define TIME_SET_HOURS_COLUMN   7        // колонка поля часов в редакторе времени
+#define TIME_SET_MINUTES_COLUMN 10       // колонка поля минут в редакторе времени
+#define TIME_SET_DAY_COLUMN     6        // колонка поля дня в редакторе даты
+#define TIME_SET_MONTH_COLUMN   9        // колонка поля месяца в редакторе даты
+#define TIME_SET_YEAR_COLUMN    12       // колонка поля года в редакторе даты

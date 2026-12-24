@@ -21,7 +21,10 @@ static void applyBrightness() {
   if (s_lcdBright == LCD_BRIGHT_AUTO) {
     brightness = LightSensor::isDark() ? LCD_BRIGHT_MIN : LCD_BRIGHT_MAX;
   } else {
-    brightness = static_cast<int>(s_lcdBright * s_lcdBright * 2.5);
+    const uint8_t brightnessRange = static_cast<uint8_t>(LCD_BRIGHT_LEVEL_MAX - LCD_BRIGHT_LEVEL_MIN);
+    const uint8_t levelOffset = static_cast<uint8_t>(s_lcdBright - LCD_BRIGHT_LEVEL_MIN);
+    const int hardwareRange = LCD_BRIGHT_MAX - LCD_BRIGHT_MIN;
+    brightness = LCD_BRIGHT_MIN + ((static_cast<int>(levelOffset) * hardwareRange) / brightnessRange);
   }
   static int s_previousBrightness = 0;
   static bool s_isBrightnessApplied = false;
@@ -37,6 +40,10 @@ void tick() {
 }
 
 void setBrightness(uint8_t brightness) {
+  if (brightness < LCD_BRIGHT_LEVEL_MIN) {
+    s_lcdBright = LCD_BRIGHT_LEVEL_MIN;
+    return;
+  }
   if (brightness > LCD_BRIGHT_LEVEL_MAX && brightness != LCD_BRIGHT_AUTO) {
     s_lcdBright = LCD_BRIGHT_AUTO;
     return;
