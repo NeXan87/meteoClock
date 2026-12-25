@@ -13,6 +13,7 @@ void setBacklightBrightness(uint8_t brightness);
 void clear();
 void setCursor(uint8_t col, uint8_t row);
 void print(const char* str);
+void printF(const __FlashStringHelper* str);
 void printInt(long value);
 /// Печатает форматированный текст на LCD, как snprintf.
 /// @param format Форматная строка, как в snprintf.
@@ -28,3 +29,5 @@ void printf(const char* format, const Args&... args) {
 void write(uint8_t c);
 void createChar(uint8_t location, const uint8_t* charmap);
 }  // namespace LCD
+
+#define printF(str) printF(F(str))

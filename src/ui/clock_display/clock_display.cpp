@@ -43,12 +43,12 @@ void drawClock(int hours, int minutes, UI::MainDisplayMode mode, bool isBigDigit
     } else {
       LCD::setCursor(LCD_PLOT_COLUMN, 3);
       if (hours / 10 == 0) {
-        LCD::print("0");
+        LCD::printF("0");
       }
       LCD::printInt(hours);
-      LCD::print(":");
+      LCD::printF(":");
       if (minutes / 10 == 0) {
-        LCD::print("0");
+        LCD::printF("0");
       }
       LCD::printInt(minutes);
     }

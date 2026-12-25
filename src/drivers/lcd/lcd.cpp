@@ -2,6 +2,8 @@
 
 #include <LiquidCrystal_I2C.h>
 
+#undef printF
+
 namespace LCD {
 
 static LiquidCrystal_I2C lcd(DISPLAY_ADDR, LCD_COLS, LCD_ROWS);
@@ -16,7 +18,7 @@ void init() {
     Serial.println("Display::init called");
     lcd.clear();
     lcd.setCursor(0, 0);
-    lcd.print("Display init");
+    lcd.print(F("Display init"));
   }
 }
 
@@ -35,6 +37,10 @@ void setCursor(uint8_t col, uint8_t row) {
 }
 
 void print(const char* str) {
+  lcd.print(str);
+}
+
+void printF(const __FlashStringHelper* str) {
   lcd.print(str);
 }
 

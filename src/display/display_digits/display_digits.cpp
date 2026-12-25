@@ -24,14 +24,14 @@ static void digSeg(int x, int y, const uint8_t* segments) {
     LCD::write(pgm_read_byte(&segments[i]));
   }
   if (x <= 11) {
-    LCD::print(" ");
+    LCD::printF(" ");
   }
   LCD::setCursor(static_cast<uint8_t>(x), static_cast<uint8_t>(y + 1));
   for (uint8_t i = 3; i < 6; ++i) {
     LCD::write(pgm_read_byte(&segments[i]));
   }
   if (x <= 11) {
-    LCD::print(" ");
+    LCD::printF(" ");
   }
 }
 

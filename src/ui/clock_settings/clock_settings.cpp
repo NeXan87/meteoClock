@@ -57,58 +57,58 @@ static void restorePreviewSettings() {
 }
 
 static void drawLedName() {
-  LCD::print("CBETO");
+  LCD::printF("CBETO");
   LCD::write(RUS::D);
   LCD::write(RUS::I);
-  LCD::print("O");
+  LCD::printF("O");
   LCD::write(RUS::D);
 }
 
 static void drawLedMode() {
-  LCD::print("PE");
+  LCD::printF("PE");
   LCD::write(RUS::ZH);
   LCD::write(RUS::I);
-  LCD::print("M ");
+  LCD::printF("M ");
   drawLedName();
-  LCD::print("A");
+  LCD::printF("A");
 }
 
 static void drawLcdBrightness() {
   LCD::write(RUS::YA);
-  LCD::print("PK.");
+  LCD::printF("PK.");
   LCD::write(RUS::E);
-  LCD::print("KPAHA");
+  LCD::printF("KPAHA");
 }
 
 static void drawLedBrightness() {
   LCD::write(RUS::YA);
-  LCD::print("PK.");
+  LCD::printF("PK.");
   drawLedName();
-  LCD::print("A");
+  LCD::printF("A");
 }
 
 static void drawNightModeLabel(bool isWithColon) {
-  LCD::print("HO");
+  LCD::printF("HO");
   LCD::write(RUS::CH);
-  LCD::print("HO");
+  LCD::printF("HO");
   LCD::write(RUS::J);
-  LCD::print(" PE");
+  LCD::printF(" PE");
   LCD::write(RUS::ZH);
   LCD::write(RUS::I);
-  LCD::print("M");
+  LCD::printF("M");
   if (isWithColon) {
-    LCD::print(":");
+    LCD::printF(":");
   }
 }
 
 static void drawDayNightLabel() {
   if (isNightBrightnessItem()) {
-    LCD::print("HO");
+    LCD::printF("HO");
     LCD::write(RUS::CH);
     LCD::write(RUS::sft);
   } else {
     LCD::write(RUS::D);
-    LCD::print("EH");
+    LCD::printF("EH");
     LCD::write(RUS::sft);
   }
 }
@@ -152,51 +152,51 @@ static void drawGraphVisibility() {
 
   LCD::setCursor(0, 0);
   LCD::write(RUS::G);
-  LCD::print("PA");
+  LCD::printF("PA");
   LCD::write(RUS::F);
   LCD::write(RUS::I);
-  LCD::print("K: ");
+  LCD::printF("K: ");
   if (graphItem <= UI::MenuMode::GraphCO2Day) {
-    LCD::print("CO2");
+    LCD::printF("CO2");
   } else if (graphItem <= UI::MenuMode::GraphHumDay) {
-    LCD::print("B");
+    LCD::printF("B");
     LCD::write(RUS::L);
-    LCD::print("A");
+    LCD::printF("A");
     LCD::write(RUS::ZH);
-    LCD::print("H.");
+    LCD::printF("H.");
   } else if (graphItem <= UI::MenuMode::GraphTempDay) {
-    LCD::print("TEM");
+    LCD::printF("TEM");
     LCD::write(RUS::P);
-    LCD::print(".");
+    LCD::printF(".");
   } else {
     LCD::write(RUS::D);
-    LCD::print("AB");
+    LCD::printF("AB");
     LCD::write(RUS::L);
-    LCD::print(".");
+    LCD::printF(".");
   }
-  LCD::print(" ");
+  LCD::printF(" ");
   if ((s_graphVisibilityIndex & 1U) == 0U) {
     LCD::write(RUS::CH);
-    LCD::print("AC");
+    LCD::printF("AC");
   } else {
     LCD::write(RUS::D);
-    LCD::print("EH");
+    LCD::printF("EH");
     LCD::write(RUS::sft);
   }
 
   LCD::setCursor(0, 1);
-  LCD::print("B");
+  LCD::printF("B");
   LCD::write(RUS::I);
   LCD::write(RUS::D);
   LCD::write(RUS::I);
-  LCD::print("MOCT");
+  LCD::printF("MOCT");
   LCD::write(RUS::sft);
-  LCD::print(": ");
+  LCD::printF(": ");
   if ((getVisibleData() & (1U << s_graphVisibilityIndex)) != 0U) {
-    LCD::print("BK");
+    LCD::printF("BK");
     LCD::write(RUS::L);
   } else {
-    LCD::print("OTK");
+    LCD::printF("OTK");
     LCD::write(RUS::L);
   }
 }
@@ -227,36 +227,40 @@ static void drawMenu(UI::Mode mode) {
 
   if (mode == UI::Mode::Menu) {
     LCD::setCursor(0, 0);
-    LCD::print("HACTPO");
+    LCD::printF("HACTPO");
     LCD::write(RUS::J);
-    LCD::print("K");
+    LCD::printF("K");
     LCD::write(RUS::I);
-    LCD::print(isGraphItem ? " " : ":");
+    if (isGraphItem) {
+      LCD::printF(" ");
+    } else {
+      LCD::printF(":");
+    }
 
     LCD::setCursor(0, 1);
     switch (s_menuItem) {
     case UI::MenuMode::Save:
-      LCD::print("COXPAH");
+      LCD::printF("COXPAH");
       LCD::write(RUS::I);
-      LCD::print("T");
+      LCD::printF("T");
       LCD::write(RUS::sft);
       break;
     case UI::MenuMode::Exit:
-      LCD::print("B");
+      LCD::printF("B");
       LCD::write(RUS::Y);
-      LCD::print("XO");
+      LCD::printF("XO");
       LCD::write(RUS::D);
       break;
     case UI::MenuMode::LedBrightDay:
     case UI::MenuMode::LedBrightNight:
       drawLedBrightness();
-      LCD::print(": ");
+      LCD::printF(": ");
       drawDayNightLabel();
       break;
     case UI::MenuMode::LcdBrightDay:
     case UI::MenuMode::LcdBrightNight:
       drawLcdBrightness();
-      LCD::print(": ");
+      LCD::printF(": ");
       drawDayNightLabel();
       break;
     case UI::MenuMode::LedMode:
@@ -266,20 +270,20 @@ static void drawMenu(UI::Mode mode) {
       drawNightModeLabel(false);
       break;
     case UI::MenuMode::TimeDate:
-      LCD::print("BPEM");
+      LCD::printF("BPEM");
       LCD::write(RUS::YA);
-      LCD::print(" / ");
+      LCD::printF(" / ");
       LCD::write(RUS::D);
-      LCD::print("ATA");
+      LCD::printF("ATA");
       break;
     case UI::MenuMode::TemperatureOffset:
-      LCD::print("KOPPEK");
+      LCD::printF("KOPPEK");
       LCD::write(RUS::TS);
       LCD::write(RUS::I);
       LCD::write(RUS::YA);
-      LCD::print(" TEM");
+      LCD::printF(" TEM");
       LCD::write(RUS::P);
-      LCD::print("EPAT.");
+      LCD::printF("EPAT.");
       break;
     default:
       break;
@@ -296,37 +300,37 @@ static void drawMenu(UI::Mode mode) {
 
       LCD::setCursor(10, 0);
       LCD::write(RUS::G);
-      LCD::print("PA");
+      LCD::printF("PA");
       LCD::write(RUS::F);
       LCD::write(RUS::I);
-      LCD::print("KOB:");
+      LCD::printF("KOB:");
 
       LCD::setCursor(0, 1);
       if (isCo2Graph) {
-        LCD::print("CO2,ppm");
+        LCD::printF("CO2,ppm");
       }
       if (isHumGraph) {
-        LCD::print("B");
+        LCD::printF("B");
         LCD::write(RUS::L);
-        LCD::print(",% ");
+        LCD::printF(",% ");
       }
       if (isTempGraph) {
-        LCD::print("t,");
+        LCD::printF("t,");
         LCD::write(239);
-        LCD::print("C");
+        LCD::printF("C");
       }
       if (isPressGraph) {
-        LCD::print("p,mmPT ");
+        LCD::printF("p,mmPT ");
       }
 
       if (isHourGraph) {
         LCD::setCursor(9, 1);
         LCD::write(RUS::CH);
-        LCD::print("AC");
+        LCD::printF("AC");
       } else {
         LCD::setCursor(9, 1);
         LCD::write(RUS::D);
-        LCD::print("EH");
+        LCD::printF("EH");
         LCD::write(RUS::sft);
       }
     }
@@ -339,31 +343,31 @@ static void drawMenu(UI::Mode mode) {
   if (mode == UI::Mode::LED_Mode) {
     LCD::setCursor(0, 0);
     drawLedMode();
-    LCD::print(":");
+    LCD::printF(":");
     LCD::setCursor(0, 1);
     switch (s_ledItem) {
     case LEDController::LEDBindMode::CO2:
-      LCD::print("CO2   ");
+      LCD::printF("CO2   ");
       break;
     case LEDController::LEDBindMode::Humidity:
-      LCD::print("B");
+      LCD::printF("B");
       LCD::write(RUS::L);
-      LCD::print("A");
+      LCD::printF("A");
       LCD::write(RUS::ZH);
-      LCD::print("HOCT");
+      LCD::printF("HOCT");
       LCD::write(RUS::sft);
       break;
     case LEDController::LEDBindMode::Temperature:
-      LCD::print("TEM");
+      LCD::printF("TEM");
       LCD::write(RUS::P);
-      LCD::print("EPAT");
+      LCD::printF("EPAT");
       LCD::write(RUS::U);
-      LCD::print("PA");
+      LCD::printF("PA");
       break;
     case LEDController::LEDBindMode::Rain:
-      LCD::print("OCA");
+      LCD::printF("OCA");
       LCD::write(RUS::D);
-      LCD::print("K");
+      LCD::printF("K");
       LCD::write(RUS::I);
       break;
     default:
@@ -378,11 +382,11 @@ static void drawMenu(UI::Mode mode) {
     } else {
       drawLcdBrightness();
     }
-    LCD::print(":");
+    LCD::printF(":");
     drawDayNightLabel();
     LCD::setCursor(0, 1);
     LCD::printInt(static_cast<long>(getBrightnessValue()));
-    LCD::print("%");
+    LCD::printF("%");
   }
 
   if (mode == UI::Mode::BrightThreshold) {
@@ -394,22 +398,26 @@ static void drawMenu(UI::Mode mode) {
 
   if (mode == UI::Mode::TemperatureOffset) {
     LCD::setCursor(0, 0);
-    LCD::print("KOPPEK");
+    LCD::printF("KOPPEK");
     LCD::write(RUS::TS);
     LCD::write(RUS::I);
     LCD::write(RUS::YA);
-    LCD::print(" TEM");
+    LCD::printF(" TEM");
     LCD::write(RUS::P);
-    LCD::print("EPAT.:");
+    LCD::printF("EPAT.:");
     LCD::setCursor(0, 1);
     const int magnitude = s_tempOffsetDraft < 0 ? -s_tempOffsetDraft : s_tempOffsetDraft;
-    LCD::print(s_tempOffsetDraft < 0 ? "-" : "+");
+    if (s_tempOffsetDraft < 0) {
+      LCD::printF("-");
+    } else {
+      LCD::printF("+");
+    }
     LCD::printInt(magnitude / 10);
-    LCD::print(".");
+    LCD::printF(".");
     LCD::printInt(magnitude % 10);
-    LCD::print(" ");
+    LCD::printF(" ");
     LCD::write(LCD_DEGREE_CHAR);
-    LCD::print("C");
+    LCD::printF("C");
   }
 }
 

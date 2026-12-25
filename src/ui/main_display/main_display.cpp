@@ -48,7 +48,7 @@ static uint8_t getNumberWidth(int value) {
 static void printPaddedNumber(int value, uint8_t width) {
   uint8_t numberWidth = getNumberWidth(value);
   while (numberWidth < width) {
-    LCD::print(" ");
+    LCD::printF(" ");
     ++numberWidth;
   }
   LCD::printInt(value);
@@ -61,7 +61,7 @@ static void clearRowRange(int startColumn, int endColumn, int row) {
   }
   LCD::setCursor(static_cast<uint8_t>(startColumn), static_cast<uint8_t>(row));
   for (int column = startColumn; column <= endColumn; ++column) {
-    LCD::print(" ");
+    LCD::printF(" ");
   }
 }
 
@@ -78,7 +78,11 @@ static uint8_t getCo2WarmupPosition() {
 // Печатает анимацию прогрева CO2: дефисы во всех разрядах, кроме позиции пробела.
 static void printCo2WarmupAnimation(uint8_t spacePosition) {
   for (uint8_t i = 0; i < CO2_WARMUP_DIGITS; i++) {
-    LCD::print(i == spacePosition ? " " : "-");
+    if (i == spacePosition) {
+      LCD::printF(" ");
+    } else {
+      LCD::printF("-");
+    }
   }
 }
 
@@ -100,13 +104,13 @@ static void drawHumidity(int humidity, bool isBigDigits) {
   if (isBigDigits) {
     LCD::setCursor(12, 1);
     LCD::write(239);
-    LCD::print("\4");
+    LCD::printF("\4");
     LCD::setCursor(12, 2);
-    LCD::print("\5");
+    LCD::printF("\5");
     LCD::write(239);
   } else {
     LCD::setCursor(12, 1);
-    LCD::print("%");
+    LCD::printF("%");
   }
 }
 
@@ -128,7 +132,7 @@ static void drawCo2(int co2, bool isWarmup, uint8_t warmupPosition, bool isBigDi
     DisplayDigits::drawDigit((co2 % 100) / 10, 8, 0, isBigDigits);
     DisplayDigits::drawDigit(co2 % 10, 12, 0, isBigDigits);
     LCD::setCursor(LCD_PLOT_COLUMN, 0);
-    LCD::print("ppm");
+    LCD::printF("ppm");
   }
 }
 
@@ -137,7 +141,7 @@ static void drawPressure(int pressure, bool isBigDigits) {
   DisplayDigits::drawDigit((pressure % 100) / 10, 4, 0, isBigDigits);
   DisplayDigits::drawDigit(pressure % 10, 8, 0, isBigDigits);
   LCD::setCursor(11, static_cast<uint8_t>(isBigDigits ? 3 : 1));
-  LCD::print("mm");
+  LCD::printF("mm");
 }
 
 void resetState() {
@@ -219,7 +223,7 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
       if (isBigDigits) {
         LCD::setCursor(LCD_PLOT_COLUMN, 1);
         printPaddedNumber(humidity, 4);
-        LCD::print("%");
+        LCD::printF("%");
       } else {
         const int previousHumidityColumn = previousTemperatureWidth + VALUE_GAP_COLUMNS;
         if (!isForceRedraw && humidityColumn > previousHumidityColumn) {
@@ -227,7 +231,7 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
         }
         LCD::setCursor(humidityColumn, 2);
         LCD::printInt(humidity);
-        LCD::print("%");
+        LCD::printF("%");
         clearRowRange(humidityColumn + humidityFieldWidth, previousHumidityColumn + previousHumidityWidth - 1, 2);
       }
     }
@@ -244,11 +248,11 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
     } else if (isBigDigits) {
       LCD::setCursor(LCD_PLOT_COLUMN, 2);
       if (isCo2Warmup) {
-        LCD::print(" ");  // отступ: анимация смещена на разряд вправо и прижата к правому краю экрана
+        LCD::printF(" ");  // отступ: анимация смещена на разряд вправо и прижата к правому краю экрана
         printCo2WarmupAnimation(co2WarmupPosition);
       } else {
         printPaddedNumber(co2, 4);
-        LCD::print("p");
+        LCD::printF("p");
       }
     } else {
       const int previousCo2Column =
@@ -261,7 +265,7 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
         printCo2WarmupAnimation(co2WarmupPosition);
       } else {
         LCD::printInt(co2);
-        LCD::print("ppm");
+        LCD::printF("ppm");
       }
       clearRowRange(co2Column + co2FieldWidth, previousCo2Column + previousCo2Width - 1, 2);
     }
@@ -286,10 +290,10 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
       LCD::setCursor(isBigDigits ? LCD_PLOT_COLUMN : 0, row);
       if (isBigDigits) {
         printPaddedNumber(pressure, 4);
-        LCD::print("m");
+        LCD::printF("m");
       } else {
         LCD::printInt(pressure);
-        LCD::print("mm");
+        LCD::printF("mm");
         clearRowRange(pressureFieldWidth, previousPressureWidth - 1, 3);
       }
     }
@@ -306,9 +310,9 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
         clearRowRange(previousRainColumn, rainColumn - 1, 3);
       }
       LCD::setCursor(rainColumn, 3);
-      LCD::print("rain ");
+      LCD::printF("rain ");
       LCD::printInt(rain);
-      LCD::print("%");
+      LCD::printF("%");
       clearRowRange(rainColumn + rainFieldWidth, previousRainColumn + previousRainWidth - 1, 3);
       s_previousState.rainFieldWidth = static_cast<uint8_t>(rainFieldWidth);
     }

@@ -161,7 +161,7 @@ bool isTimeSetActive() {
 
 static void printTwoDigits(uint8_t value) {
   if (value < 10U) {
-    LCD::print("0");
+    LCD::printF("0");
   }
   LCD::printInt(value);
 }
@@ -173,7 +173,7 @@ static void drawSelectedField(bool isBlinkOn) {
     if (isBlinkOn) {
       printTwoDigits(s_values.hours);
     } else {
-      LCD::print("  ");
+      LCD::printF("  ");
     }
     break;
   case TimeSetField::MINUTES:
@@ -181,7 +181,7 @@ static void drawSelectedField(bool isBlinkOn) {
     if (isBlinkOn) {
       printTwoDigits(s_values.minutes);
     } else {
-      LCD::print("  ");
+      LCD::printF("  ");
     }
     break;
   case TimeSetField::DAY:
@@ -189,7 +189,7 @@ static void drawSelectedField(bool isBlinkOn) {
     if (isBlinkOn) {
       printTwoDigits(s_values.date.day);
     } else {
-      LCD::print("  ");
+      LCD::printF("  ");
     }
     break;
   case TimeSetField::MONTH:
@@ -197,7 +197,7 @@ static void drawSelectedField(bool isBlinkOn) {
     if (isBlinkOn) {
       printTwoDigits(s_values.date.month);
     } else {
-      LCD::print("  ");
+      LCD::printF("  ");
     }
     break;
   case TimeSetField::YEAR:
@@ -206,7 +206,7 @@ static void drawSelectedField(bool isBlinkOn) {
       LCD::printInt(s_values.date.year / 100U);
       printTwoDigits(static_cast<uint8_t>(s_values.date.year % 100U));
     } else {
-      LCD::print("    ");
+      LCD::printF("    ");
     }
     break;
   }
@@ -218,45 +218,45 @@ void drawBlinkField(bool isBlinkOn) {
 
 void draw(bool isBlinkOn) {
   LCD::setCursor(0, 0);
-  LCD::print("HACTPO");
+  LCD::printF("HACTPO");
   LCD::write(RUS::J);
-  LCD::print("KA BPEMEH");
+  LCD::printF("KA BPEMEH");
   LCD::write(RUS::I);
-  LCD::print("   ");
+  LCD::printF("   ");
 
   LCD::setCursor(0, 1);
-  LCD::print("BPEM");
+  LCD::printF("BPEM");
   LCD::write(RUS::YA);
-  LCD::print(": ");
+  LCD::printF(": ");
   printTwoDigits(s_values.hours);
-  LCD::print(":");
+  LCD::printF(":");
   printTwoDigits(s_values.minutes);
-  LCD::print("        ");
+  LCD::printF("        ");
 
   LCD::setCursor(0, 2);
   LCD::write(RUS::D);
-  LCD::print("ATA: ");
+  LCD::printF("ATA: ");
   printTwoDigits(s_values.date.day);
-  LCD::print(".");
+  LCD::printF(".");
   printTwoDigits(s_values.date.month);
-  LCD::print(".");
+  LCD::printF(".");
   LCD::printInt(s_values.date.year / 100U);
   printTwoDigits(static_cast<uint8_t>(s_values.date.year % 100U));
-  LCD::print("    ");
+  LCD::printF("    ");
 
   drawSelectedField(isBlinkOn);
 
   LCD::setCursor(0, 3);
-  LCD::print("1:+ 2:- ");
+  LCD::printF("1:+ 2:- ");
   LCD::write(RUS::U);
   LCD::write(RUS::D);
-  LCD::print("EP");
+  LCD::printF("EP");
   LCD::write(RUS::ZH);
-  LCD::print(":");
+  LCD::printF(":");
   LCD::write(RUS::D);
-  LCD::print("A");
+  LCD::printF("A");
   LCD::write(RUS::L);
-  LCD::print("EE");
+  LCD::printF("EE");
 }
 
 }  // namespace TimeSet
