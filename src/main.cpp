@@ -17,7 +17,7 @@
 #include "display/main_display/main_display.h"
 #include "ui/time_set/time_set.h"
 #include "ui/ui/ui.h"
-#include "utils/light_sensor/light_sensor.h"
+#include "drivers/photo_resist/photo_resist.h"
 
 // таймеры
 static unsigned long sensorsTimer = 0;
@@ -64,7 +64,7 @@ void loop() {
     RainForecast::updateRainForecast();
     PlotData::updatePlotData();
 
-    LightSensor::update();
+    PhotoResist::update();
     LEDController::update();
     Backlight::update();
 

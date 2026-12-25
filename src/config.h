@@ -20,16 +20,15 @@
 #define BUTTON_CLICK_COUNT_DOUBLE        2    // два клика
 #define BUTTON_CLICK_COUNT_TRIPLE        3    // три клика
 
-// ================= LIGHT SENSOR =================
+// ================= PHOTO RESIST =================
 
-#define PHOTO                          A3    // аналоговый вход фоторезистора (A3)
-#define BRIGHT_CONTROL                 1     // 0 - запретить, 1 - разрешить автоматическую регулировку
-#define BRIGHT_THRESHOLD               250   // порог для фоторезистора (0-1023)
-#define BRIGHT_THRESHOLD_MIN           10    // минимальный настраиваемый порог ночного режима
-#define BRIGHT_THRESHOLD_MAX           500   // максимальный настраиваемый порог ночного режима
-#define BRIGHT_THRESHOLD_STEP          10    // шаг изменения порога ночного режима
-#define BRIGHT_HYSTERESYS              15    // гистерезис для автоматической яркости
-#define LIGHT_SENSOR_CHECK_INTERVAL_MS 2000  // интервал проверки освещённости (мс)
+#define PHOTO_RESIST_PIN               A3    // аналоговый вход фоторезистора (A3)
+#define PHOTO_RESIST_THRESHOLD         250   // порог фоторезистора (0-1023)
+#define PHOTO_RESIST_THRESHOLD_MIN     10    // минимальный настраиваемый порог ночного режима
+#define PHOTO_RESIST_THRESHOLD_MAX     500   // максимальный настраиваемый порог ночного режима
+#define PHOTO_RESIST_THRESHOLD_STEP    10    // шаг изменения порога ночного режима
+#define PHOTO_RESIST_HYSTERESIS        15    // гистерезис для автоматической яркости
+#define PHOTO_RESIST_CHECK_INTERVAL_MS 2000  // интервал проверки освещённости (мс)
 #define BRIGHT_PWM_MAX                 255   // 100% яркости в PWM
 #define BRIGHT_PERCENT_MAX             100   // максимальная яркость в процентах
 #define BRIGHT_PERCENT_STEP            5     // шаг настройки в процентах
@@ -57,7 +56,7 @@
 #define LCD_PLOT_COLUMN   15    // колонка, где рисуется указатель/правая область графика
 #define LCD_VALUE_COLUMN  16    // колонка, где выводятся числовые значения справа
 #define LCD_PRINTF_BUFFER 32    // размер буфера для форматированного вывода printf
-#define LCD_BACKLIGHT_TRANSITION_MS 300  // длительность плавного перехода яркости LCD, мс
+#define BRIGHT_TRANSITION_MS 300  // длительность плавного перехода яркости по датчику, мс
 
 // ================= MH-Z19 =================
 
@@ -182,8 +181,8 @@
 #define EEPROM_LED_BRIGHT_ADDR             8    // прежняя настройка яркости LED
 #define EEPROM_LCD_BRIGHT_ADDR             9    // прежняя настройка яркости LCD
 #define EEPROM_LED_TYPE_ADDR               10   // адрес байта, где хранится режим привязки LED
-#define EEPROM_BRIGHT_THRESHOLD_ADDR       11   // адрес младшего байта порога фоторезистора
-#define EEPROM_BRIGHT_THRESHOLD_MAGIC_ADDR 13   // адрес маркера сохранённого порога фоторезистора
+#define EEPROM_PHOTO_RESIST_THRESHOLD_ADDR       11   // адрес младшего байта порога фоторезистора
+#define EEPROM_PHOTO_RESIST_THRESHOLD_MAGIC_ADDR 13   // адрес маркера сохранённого порога фоторезистора
 #define EEPROM_LED_DAY_BRIGHT_ADDR         14   // дневная яркость LED, %
 #define EEPROM_LED_NIGHT_BRIGHT_ADDR       15   // ночная яркость LED, %
 #define EEPROM_LCD_DAY_BRIGHT_ADDR         16   // дневная яркость LCD, %

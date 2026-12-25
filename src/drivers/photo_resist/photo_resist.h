@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-namespace LightSensor {
+namespace PhotoResist {
 
 /// Обновляет состояние освещённости по фоторезистору; вызывать из loop().
 void update();
@@ -14,10 +14,10 @@ bool isDark();
 bool isReady();
 
 /// Возвращает сохранённый порог перехода в ночной режим.
-uint16_t getBrightThreshold();
+uint16_t getThreshold();
 
 /// Устанавливает порог перехода в ночной режим в допустимом диапазоне.
 /// @param threshold Новый порог фоторезистора.
-void setBrightThreshold(uint16_t threshold);
+void setThreshold(uint16_t threshold);
 
-}  // namespace LightSensor
+}  // namespace PhotoResist

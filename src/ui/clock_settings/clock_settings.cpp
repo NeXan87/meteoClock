@@ -12,13 +12,13 @@
 #include "logic/led_controller/led_controller.h"
 #include "ui/time_set/time_set.h"
 #include "utils/button_action/button_action.h"
-#include "utils/light_sensor/light_sensor.h"
+#include "drivers/photo_resist/photo_resist.h"
 
 namespace ClockSettings {
 
 static uint16_t s_maxOnData = DEFAULT_MAX_ONDATA;
 static uint16_t s_visibleData = DEFAULT_VIS_ONDATA;
-static uint16_t s_brightThresholdDraft = BRIGHT_THRESHOLD;
+static uint16_t s_brightThresholdDraft = PHOTO_RESIST_THRESHOLD;
 static int8_t s_tempOffsetDraft = TEMP_OFFSET_DEFAULT;
 static UI::MainDisplayMode s_mainDisplayMode = UI::MainDisplayMode::Time;
 static bool s_isBigDigitsEnabled = false;
@@ -33,7 +33,7 @@ static uint8_t s_ledDayBrightnessOriginal = 0;
 static uint8_t s_ledNightBrightnessOriginal = 0;
 static uint8_t s_lcdDayBrightnessOriginal = 0;
 static uint8_t s_lcdNightBrightnessOriginal = 0;
-static uint16_t s_brightThresholdOriginal = BRIGHT_THRESHOLD;
+static uint16_t s_brightThresholdOriginal = PHOTO_RESIST_THRESHOLD;
 
 static bool isNightBrightnessItem() {
   return s_menuItem == UI::MenuMode::LedBrightNight || s_menuItem == UI::MenuMode::LcdBrightNight;
@@ -53,7 +53,7 @@ static void restorePreviewSettings() {
   LEDController::setBrightness(s_ledNightBrightnessOriginal, true);
   Backlight::set(s_lcdDayBrightnessOriginal, false);
   Backlight::set(s_lcdNightBrightnessOriginal, true);
-  LightSensor::setBrightThreshold(s_brightThresholdOriginal);
+  PhotoResist::setThreshold(s_brightThresholdOriginal);
   s_brightThresholdDraft = s_brightThresholdOriginal;
 }
 
@@ -438,13 +438,13 @@ void initClockSettings() {
       static_cast<uint16_t>(EEPROM.read(EEPROM_MAX_ONDATA_ADDR) | (EEPROM.read(EEPROM_MAX_ONDATA_ADDR + 1) << 8));
   s_visibleData =
       static_cast<uint16_t>(EEPROM.read(EEPROM_VIS_ONDATA_ADDR) | (EEPROM.read(EEPROM_VIS_ONDATA_ADDR + 1) << 8));
-  const uint16_t brightThreshold = static_cast<uint16_t>(EEPROM.read(EEPROM_BRIGHT_THRESHOLD_ADDR) |
-                                                         (EEPROM.read(EEPROM_BRIGHT_THRESHOLD_ADDR + 1) << 8));
-  const bool isStoredThresholdValid = EEPROM.read(EEPROM_BRIGHT_THRESHOLD_MAGIC_ADDR) == EEPROM_MAGIC_VALUE &&
-                                      brightThreshold >= BRIGHT_THRESHOLD_MIN &&
-                                      brightThreshold <= BRIGHT_THRESHOLD_MAX;
-  LightSensor::setBrightThreshold(isStoredThresholdValid ? brightThreshold : BRIGHT_THRESHOLD);
-  s_brightThresholdDraft = LightSensor::getBrightThreshold();
+  const uint16_t brightThreshold = static_cast<uint16_t>(EEPROM.read(EEPROM_PHOTO_RESIST_THRESHOLD_ADDR) |
+                                                         (EEPROM.read(EEPROM_PHOTO_RESIST_THRESHOLD_ADDR + 1) << 8));
+  const bool isStoredThresholdValid = EEPROM.read(EEPROM_PHOTO_RESIST_THRESHOLD_MAGIC_ADDR) == EEPROM_MAGIC_VALUE &&
+                                       brightThreshold >= PHOTO_RESIST_THRESHOLD_MIN &&
+                                       brightThreshold <= PHOTO_RESIST_THRESHOLD_MAX;
+  PhotoResist::setThreshold(isStoredThresholdValid ? brightThreshold : PHOTO_RESIST_THRESHOLD);
+  s_brightThresholdDraft = PhotoResist::getThreshold();
   s_mainDisplayMode = static_cast<UI::MainDisplayMode>(EEPROM.read(EEPROM_MAIN_DISPLAY_ADDR));
   s_isBigDigitsEnabled = EEPROM.read(EEPROM_BIGDIG_ADDR) != 0U;
   if (EEPROM.read(EEPROM_BRIGHT_MODES_MAGIC_ADDR) == EEPROM_MAGIC_VALUE) {
@@ -516,18 +516,18 @@ void saveClockSettings() {
   EEPROM.write(EEPROM_LCD_NIGHT_BRIGHT_ADDR, Backlight::get(true));
   EEPROM.write(EEPROM_BRIGHT_MODES_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
   EEPROM.write(EEPROM_LED_TYPE_ADDR, static_cast<uint8_t>(LEDController::getMode()));
-  LightSensor::setBrightThreshold(s_brightThresholdDraft);
+  PhotoResist::setThreshold(s_brightThresholdDraft);
   const uint16_t brightThreshold = s_brightThresholdDraft;
-  EEPROM.write(EEPROM_BRIGHT_THRESHOLD_ADDR, static_cast<uint8_t>(brightThreshold & 255U));
-  EEPROM.write(EEPROM_BRIGHT_THRESHOLD_ADDR + 1, static_cast<uint8_t>((brightThreshold >> 8) & 255U));
-  EEPROM.write(EEPROM_BRIGHT_THRESHOLD_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
+  EEPROM.write(EEPROM_PHOTO_RESIST_THRESHOLD_ADDR, static_cast<uint8_t>(brightThreshold & 255U));
+  EEPROM.write(EEPROM_PHOTO_RESIST_THRESHOLD_ADDR + 1, static_cast<uint8_t>((brightThreshold >> 8) & 255U));
+  EEPROM.write(EEPROM_PHOTO_RESIST_THRESHOLD_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
   EEPROM.write(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
 }
 
 void openMenu() {
   s_menuItem = UI::MenuMode::LedBrightDay;
   s_previousItem = 0xFF;
-  s_brightThresholdDraft = LightSensor::getBrightThreshold();
+  s_brightThresholdDraft = PhotoResist::getThreshold();
   s_ledDayBrightnessOriginal = LEDController::getBrightness(false);
   s_ledNightBrightnessOriginal = LEDController::getBrightness(true);
   s_lcdDayBrightnessOriginal = Backlight::get(false);
@@ -606,22 +606,22 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       const uint16_t currentThreshold = s_brightThresholdDraft;
       uint16_t nextThreshold = currentThreshold;
       if (isForward) {
-        if (currentThreshold >= BRIGHT_THRESHOLD_MAX) {
-          nextThreshold = BRIGHT_THRESHOLD_MIN;
-        } else if (currentThreshold + BRIGHT_THRESHOLD_STEP > BRIGHT_THRESHOLD_MAX) {
-          nextThreshold = BRIGHT_THRESHOLD_MAX;
+        if (currentThreshold >= PHOTO_RESIST_THRESHOLD_MAX) {
+          nextThreshold = PHOTO_RESIST_THRESHOLD_MIN;
+        } else if (currentThreshold + PHOTO_RESIST_THRESHOLD_STEP > PHOTO_RESIST_THRESHOLD_MAX) {
+          nextThreshold = PHOTO_RESIST_THRESHOLD_MAX;
         } else {
-          nextThreshold = static_cast<uint16_t>(currentThreshold + BRIGHT_THRESHOLD_STEP);
+          nextThreshold = static_cast<uint16_t>(currentThreshold + PHOTO_RESIST_THRESHOLD_STEP);
         }
-      } else if (currentThreshold <= BRIGHT_THRESHOLD_MIN) {
-        nextThreshold = BRIGHT_THRESHOLD_MAX;
-      } else if (currentThreshold < BRIGHT_THRESHOLD_MIN + BRIGHT_THRESHOLD_STEP) {
-        nextThreshold = BRIGHT_THRESHOLD_MIN;
+      } else if (currentThreshold <= PHOTO_RESIST_THRESHOLD_MIN) {
+        nextThreshold = PHOTO_RESIST_THRESHOLD_MAX;
+      } else if (currentThreshold < PHOTO_RESIST_THRESHOLD_MIN + PHOTO_RESIST_THRESHOLD_STEP) {
+        nextThreshold = PHOTO_RESIST_THRESHOLD_MIN;
       } else {
-        nextThreshold = static_cast<uint16_t>(currentThreshold - BRIGHT_THRESHOLD_STEP);
+        nextThreshold = static_cast<uint16_t>(currentThreshold - PHOTO_RESIST_THRESHOLD_STEP);
       }
       s_brightThresholdDraft = nextThreshold;
-      LightSensor::setBrightThreshold(s_brightThresholdDraft);
+      PhotoResist::setThreshold(s_brightThresholdDraft);
       return true;
     }
 
@@ -714,7 +714,7 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       s_ledItem = LEDController::getMode();
     }
     if (s_menuItem == UI::MenuMode::BrightThreshold) {
-      s_brightThresholdDraft = LightSensor::getBrightThreshold();
+      s_brightThresholdDraft = PhotoResist::getThreshold();
       mode = UI::Mode::BrightThreshold;
     }
     if (s_menuItem == UI::MenuMode::TemperatureOffset) {

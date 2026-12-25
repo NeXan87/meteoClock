@@ -4,7 +4,7 @@
 
 #include "config.h"
 #include "drivers/lcd/lcd.h"
-#include "utils/light_sensor/light_sensor.h"
+#include "drivers/photo_resist/photo_resist.h"
 
 namespace Backlight {
 
@@ -21,7 +21,7 @@ static uint8_t percentToPwm(uint8_t percent) {
 }
 
 void update() {
-  const uint8_t percent = LightSensor::isDark() ? s_nightBacklight : s_dayBacklight;
+  const uint8_t percent = PhotoResist::isDark() ? s_nightBacklight : s_dayBacklight;
   const uint8_t targetPwm = percentToPwm(percent);
   const unsigned long now = millis();
 
@@ -40,14 +40,14 @@ void update() {
   }
 
   const unsigned long elapsedMs = now - s_transitionStartMs;
-  if (elapsedMs >= LCD_BACKLIGHT_TRANSITION_MS) {
+  if (elapsedMs >= BRIGHT_TRANSITION_MS) {
     s_currentPwm = s_targetPwm;
   } else if (s_transitionStartPwm < s_targetPwm) {
     const uint16_t range = static_cast<uint16_t>(s_targetPwm - s_transitionStartPwm);
-    s_currentPwm = static_cast<uint8_t>(s_transitionStartPwm + ((range * elapsedMs) / LCD_BACKLIGHT_TRANSITION_MS));
+    s_currentPwm = static_cast<uint8_t>(s_transitionStartPwm + ((range * elapsedMs) / BRIGHT_TRANSITION_MS));
   } else if (s_transitionStartPwm > s_targetPwm) {
     const uint16_t range = static_cast<uint16_t>(s_transitionStartPwm - s_targetPwm);
-    s_currentPwm = static_cast<uint8_t>(s_transitionStartPwm - ((range * elapsedMs) / LCD_BACKLIGHT_TRANSITION_MS));
+    s_currentPwm = static_cast<uint8_t>(s_transitionStartPwm - ((range * elapsedMs) / BRIGHT_TRANSITION_MS));
   }
 
   LCD::setBacklight(s_currentPwm);

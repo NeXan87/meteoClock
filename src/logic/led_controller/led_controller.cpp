@@ -5,9 +5,9 @@
 #include "config.h"
 #include "drivers/bme280/bme280.h"
 #include "drivers/led/led.h"
+#include "drivers/photo_resist/photo_resist.h"
 #include "drivers/mhz19/mhz19.h"
 #include "logic/rain_forecast/rain_forecast.h"
-#include "utils/light_sensor/light_sensor.h"
 
 namespace LEDController {
 
@@ -16,6 +16,10 @@ static uint8_t s_dayBright = BRIGHT_DAY_DEFAULT;
 static uint8_t s_nightBright = LED_BRIGHT_NIGHT_DEFAULT;
 static LEDBindMode s_bindMode = LEDBindMode::CO2;
 static uint8_t s_ledOn = 0;
+static uint8_t s_transitionStartBrightness = 0;
+static uint8_t s_targetBrightness = 0;
+static unsigned long s_transitionStartMs = 0;
+static bool s_isBrightnessInitialized = false;
 static bool s_isBlinking = false;
 static unsigned long s_lastBlink = 0;
 static AlertStatus s_alertStatus = AlertStatus::Normal;
@@ -38,8 +42,34 @@ static void setLedColor(uint8_t& r, uint8_t& g, uint8_t& b, LedColor color, Aler
 }
 
 static void updateBrightness() {
-  const uint8_t percent = LightSensor::isDark() ? s_nightBright : s_dayBright;
-  s_ledOn = static_cast<uint8_t>((static_cast<uint16_t>(percent) * BRIGHT_PWM_MAX) / BRIGHT_PERCENT_MAX);
+  const uint8_t percent = PhotoResist::isDark() ? s_nightBright : s_dayBright;
+  const uint8_t targetBrightness =
+      static_cast<uint8_t>((static_cast<uint16_t>(percent) * BRIGHT_PWM_MAX) / BRIGHT_PERCENT_MAX);
+  const unsigned long now = millis();
+
+  if (!s_isBrightnessInitialized) {
+    s_ledOn = targetBrightness;
+    s_targetBrightness = targetBrightness;
+    s_isBrightnessInitialized = true;
+    return;
+  }
+
+  if (targetBrightness != s_targetBrightness) {
+    s_transitionStartBrightness = s_ledOn;
+    s_targetBrightness = targetBrightness;
+    s_transitionStartMs = now;
+  }
+
+  const unsigned long elapsedMs = now - s_transitionStartMs;
+  if (elapsedMs >= BRIGHT_TRANSITION_MS) {
+    s_ledOn = s_targetBrightness;
+  } else if (s_transitionStartBrightness < s_targetBrightness) {
+    const uint16_t range = static_cast<uint16_t>(s_targetBrightness - s_transitionStartBrightness);
+    s_ledOn = static_cast<uint8_t>(s_transitionStartBrightness + ((range * elapsedMs) / BRIGHT_TRANSITION_MS));
+  } else if (s_transitionStartBrightness > s_targetBrightness) {
+    const uint16_t range = static_cast<uint16_t>(s_transitionStartBrightness - s_targetBrightness);
+    s_ledOn = static_cast<uint8_t>(s_transitionStartBrightness - ((range * elapsedMs) / BRIGHT_TRANSITION_MS));
+  }
 }
 
 static void setRangeColor(uint8_t& r, uint8_t& g, uint8_t& b, float value, float criticalThreshold, float normalMin,
