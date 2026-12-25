@@ -1,19 +1,21 @@
 #include "display/display/display.h"
 
+#include <avr/pgmspace.h>
+
 #include "config.h"
 #include "drivers/lcd/lcd.h"
 #include "utils/light_sensor/light_sensor.h"
 
 namespace Display {
 
-static uint8_t s_rowS[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b10001, 0b01010, 0b00100, 0b00000};
-static uint8_t s_row7[8] = {0b00000, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111};
-static uint8_t s_row6[8] = {0b00000, 0b00000, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111};
-static uint8_t s_row5[8] = {0b00000, 0b00000, 0b00000, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111};
-static uint8_t s_row4[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111, 0b11111, 0b11111};
-static uint8_t s_row3[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111, 0b11111};
-static uint8_t s_row2[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111};
-static uint8_t s_row1[8] = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111};
+static const uint8_t s_rowS[8] PROGMEM = {0b00000, 0b00000, 0b00000, 0b00000, 0b10001, 0b01010, 0b00100, 0b00000};
+static const uint8_t s_row7[8] PROGMEM = {0b00000, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111};
+static const uint8_t s_row6[8] PROGMEM = {0b00000, 0b00000, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111};
+static const uint8_t s_row5[8] PROGMEM = {0b00000, 0b00000, 0b00000, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111};
+static const uint8_t s_row4[8] PROGMEM = {0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111, 0b11111, 0b11111};
+static const uint8_t s_row3[8] PROGMEM = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111, 0b11111};
+static const uint8_t s_row2[8] PROGMEM = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111};
+static const uint8_t s_row1[8] PROGMEM = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111};
 static uint8_t s_lcdDayBright = BRIGHT_DAY_DEFAULT;
 static uint8_t s_lcdNightBright = LCD_BRIGHT_NIGHT_DEFAULT;
 

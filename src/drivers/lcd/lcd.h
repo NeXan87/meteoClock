@@ -26,5 +26,5 @@ void printf(const char* format, const Args&... args) {
   }
 }
 void write(uint8_t c);
-void createChar(uint8_t location, uint8_t* charmap);
+void createChar(uint8_t location, const uint8_t* charmap);
 }  // namespace LCD

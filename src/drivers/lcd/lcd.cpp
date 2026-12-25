@@ -46,8 +46,8 @@ void write(uint8_t c) {
   lcd.write(c);
 }
 
-void createChar(uint8_t location, uint8_t* charmap) {
-  lcd.createChar(location, charmap);
+void createChar(uint8_t location, const uint8_t* charmap) {
+  lcd.createChar(location, reinterpret_cast<const char*>(charmap));
 }
 
 }  // namespace LCD
