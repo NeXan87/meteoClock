@@ -4,13 +4,13 @@
 
 #include "config.h"
 #include "display/display/display.h"
-#include "display/time_set_display/time_set_display.h"
+#include "display/time_set/time_set.h"
 #include "drivers/button/button.h"
 #include "drivers/rtc/rtc.h"
 #include "ui/clock_settings/clock_settings.h"
 #include "ui/enums.h"
-#include "display/main_display/main_display.h"
-#include "display/plot_display/plot_display.h"
+#include "display/main/main.h"
+#include "display/plot/plot.h"
 #include "ui/time_set/time_set.h"
 
 namespace UI {

@@ -1,4 +1,4 @@
-#include "./plot_display.h"
+#include "./plot.h"
 
 #include <Arduino.h>
 

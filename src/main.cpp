@@ -14,7 +14,7 @@
 #include "logic/rain_forecast/rain_forecast.h"
 #include "logic/plot_data/plot_data.h"
 #include "ui/clock_settings/clock_settings.h"
-#include "display/main_display/main_display.h"
+#include "display/main/main.h"
 #include "ui/time_set/time_set.h"
 #include "ui/ui/ui.h"
 #include "drivers/photo_resist/photo_resist.h"

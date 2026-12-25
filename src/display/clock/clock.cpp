@@ -1,7 +1,7 @@
-#include "./clock_display.h"
+#include "./clock.h"
 
 #include "config.h"
-#include "display/display_digits/display_digits.h"
+#include "display/digits/digits.h"
 #include "drivers/lcd/lcd.h"
 
 #ifndef CHAR_DOT_BIG
