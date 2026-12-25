@@ -75,9 +75,10 @@ void loop() {
         const int co2 = 0;
 #endif
         const float temperature = BME280::getTemp();
+        const uint8_t seconds = static_cast<uint8_t>(RTC::getSeconds());
         MainDisplay::draw(temperature, static_cast<int>(BME280::getHumidity()),
                           static_cast<int>(BME280::getPres()), co2,
-                          RainForecast::getRainForecast(), RTC::getHours(), RTC::getMinutes(),
-                          ClockSettings::getMainDisplayMode(), ClockSettings::isBigDigitsEnabled(), RTC::isDotOn());
+                           RainForecast::getRainForecast(), RTC::getHours(), RTC::getMinutes(),
+                          ClockSettings::getMainDisplayMode(), ClockSettings::isBigDigitsEnabled(), seconds);
     }
 }

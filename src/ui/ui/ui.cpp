@@ -11,6 +11,7 @@
 #include "ui/enums.h"
 #include "display/main/main.h"
 #include "display/plot/plot.h"
+#include "display/second_dots/second_dots.h"
 #include "ui/time_set/time_set.h"
 
 namespace UI {
@@ -61,7 +62,8 @@ void tick() {
       return;
     }
 
-    const bool blinkOn = RTC::isDotOn();
+    const uint8_t seconds = static_cast<uint8_t>(RTC::getSeconds());
+    const bool blinkOn = SecondDots::isOn(seconds);
     uint8_t hours = 0;
     uint8_t minutes = 0;
     RTC::CalendarDate date = {};
@@ -119,7 +121,8 @@ void tick() {
       MainDisplay::resetState();
     } else if (mode == Mode::TimeSet) {
       Display::clear();
-      timeSetBlinkState = RTC::isDotOn();
+      const uint8_t seconds = static_cast<uint8_t>(RTC::getSeconds());
+      timeSetBlinkState = SecondDots::isOn(seconds);
       uint8_t hours = 0;
       uint8_t minutes = 0;
       RTC::CalendarDate date = {};

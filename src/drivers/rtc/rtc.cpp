@@ -9,8 +9,9 @@ namespace RTC {
 
 static RTC_DS3231 rtc;
 static DateTime now;
-static int hrs = 0, mins = 0, secs = 0;
-static bool isDotOnFlag = false;
+static uint8_t hrs = 0;
+static uint8_t mins = 0;
+static uint8_t secs = 0;
 
 void init() {
   rtc.begin();
@@ -25,22 +26,12 @@ void init() {
 }
 
 void tick() {
-  isDotOnFlag = !isDotOnFlag;
-  if (isDotOnFlag) {
-    secs++;
-    if (secs > 59) {
-      secs = 0;
-      mins++;
-    }
-    if (mins > 59) {
-      now = rtc.now();
-      secs = now.second();
-      mins = now.minute();
-      hrs = now.hour();
-      if (hrs > 23) {
-        hrs = 0;
-      }
-    }
+  now = rtc.now();
+  secs = now.second();
+  mins = now.minute();
+  hrs = now.hour();
+  if (hrs > 23) {
+    hrs = 0;
   }
 }
 
@@ -65,10 +56,6 @@ void setDateTime(uint8_t hours, uint8_t minutes, uint8_t seconds, const Calendar
   hrs = now.hour();
   mins = now.minute();
   secs = now.second();
-}
-
-bool isDotOn() {
-  return isDotOnFlag;
 }
 
 }  // namespace RTC

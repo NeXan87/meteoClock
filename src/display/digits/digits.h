@@ -11,6 +11,6 @@ void loadChars(bool isBig);
 /// @param x Координата столбца.
 /// @param y Координата строки.
 /// @param isBig true, если нужны крупные цифры.
-void drawDigit(int digit, int x, int y, bool isBig);
+void draw(int digit, int x, int y, bool isBig);
 
 }  // namespace DisplayDigits

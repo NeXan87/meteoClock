@@ -27,6 +27,4 @@ CalendarDate getDate();
 /// @param date Новая календарная дата.
 void setDateTime(uint8_t hours, uint8_t minutes, uint8_t seconds, const CalendarDate& date);
 
-bool isDotOn();
-
 }  // namespace RTC

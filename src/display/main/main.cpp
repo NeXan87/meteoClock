@@ -5,6 +5,7 @@
 #include "config.h"
 #include "display/clock/clock.h"
 #include "display/digits/digits.h"
+#include "display/second_dots/second_dots.h"
 #include "drivers/lcd/lcd.h"
 
 namespace MainDisplay {
@@ -88,9 +89,9 @@ static void printCo2WarmupAnimation(uint8_t spacePosition) {
 
 static void drawTemperature(float temperature, bool isBigDigits) {
   int tens = static_cast<int>(temperature / 10.0F);
-  DisplayDigits::drawDigit(tens == 0 ? 10 : tens, 0, 0, isBigDigits);
-  DisplayDigits::drawDigit(static_cast<int>(temperature) % 10, 4, 0, isBigDigits);
-  DisplayDigits::drawDigit(static_cast<int>(temperature * 10.0F) % 10, 9, 0, isBigDigits);
+  DisplayDigits::draw(tens == 0 ? 10 : tens, 0, 0, isBigDigits);
+  DisplayDigits::draw(static_cast<int>(temperature) % 10, 4, 0, isBigDigits);
+  DisplayDigits::draw(static_cast<int>(temperature * 10.0F) % 10, 9, 0, isBigDigits);
   LCD::setCursor(7, static_cast<uint8_t>(isBigDigits ? 3 : 1));
   LCD::write(isBigDigits ? 1 : 46);
   LCD::setCursor(13, 0);
@@ -98,9 +99,9 @@ static void drawTemperature(float temperature, bool isBigDigits) {
 }
 
 static void drawHumidity(int humidity, bool isBigDigits) {
-  DisplayDigits::drawDigit(humidity / 100 == 0 ? 10 : humidity / 100, 0, 0, isBigDigits);
-  DisplayDigits::drawDigit((humidity % 100) / 10 == 0 ? 0 : humidity / 10, 4, 0, isBigDigits);
-  DisplayDigits::drawDigit(humidity % 10, 8, 0, isBigDigits);
+  DisplayDigits::draw(humidity / 100 == 0 ? 10 : humidity / 100, 0, 0, isBigDigits);
+  DisplayDigits::draw((humidity % 100) / 10 == 0 ? 0 : humidity / 10, 4, 0, isBigDigits);
+  DisplayDigits::draw(humidity % 10, 8, 0, isBigDigits);
   if (isBigDigits) {
     LCD::setCursor(12, 1);
     LCD::write(239);
@@ -118,28 +119,28 @@ static void drawHumidity(int humidity, bool isBigDigits) {
 static void drawCo2(int co2, bool isWarmup, uint8_t warmupPosition, bool isBigDigits) {
   if (isWarmup) {
     // Полностью очищаем область цифр и единиц, чтобы не осталось символов предыдущего режима.
-    DisplayDigits::drawDigit(10, 0, 0, isBigDigits);
-    DisplayDigits::drawDigit(10, 4, 0, isBigDigits);
-    DisplayDigits::drawDigit(10, 8, 0, isBigDigits);
-    DisplayDigits::drawDigit(10, 12, 0, isBigDigits);
+    DisplayDigits::draw(10, 0, 0, isBigDigits);
+    DisplayDigits::draw(10, 4, 0, isBigDigits);
+    DisplayDigits::draw(10, 8, 0, isBigDigits);
+    DisplayDigits::draw(10, 12, 0, isBigDigits);
     // Анимация «прижата» к правому краю области разрядов — там, где заканчиваются цифры значения.
     LCD::setCursor(static_cast<uint8_t>(LCD_PLOT_COLUMN - CO2_WARMUP_DIGITS), 0);
     printCo2WarmupAnimation(warmupPosition);
     clearRowRange(LCD_PLOT_COLUMN, LCD_COLS - 1, 0);
   } else {
-    DisplayDigits::drawDigit(co2 / 1000 == 0 ? 10 : co2 / 1000, 0, 0, isBigDigits);
-    DisplayDigits::drawDigit((co2 % 1000) / 100, 4, 0, isBigDigits);
-    DisplayDigits::drawDigit((co2 % 100) / 10, 8, 0, isBigDigits);
-    DisplayDigits::drawDigit(co2 % 10, 12, 0, isBigDigits);
+    DisplayDigits::draw(co2 / 1000 == 0 ? 10 : co2 / 1000, 0, 0, isBigDigits);
+    DisplayDigits::draw((co2 % 1000) / 100, 4, 0, isBigDigits);
+    DisplayDigits::draw((co2 % 100) / 10, 8, 0, isBigDigits);
+    DisplayDigits::draw(co2 % 10, 12, 0, isBigDigits);
     LCD::setCursor(LCD_PLOT_COLUMN, 0);
     LCD::printF("ppm");
   }
 }
 
 static void drawPressure(int pressure, bool isBigDigits) {
-  DisplayDigits::drawDigit((pressure % 1000) / 100, 0, 0, isBigDigits);
-  DisplayDigits::drawDigit((pressure % 100) / 10, 4, 0, isBigDigits);
-  DisplayDigits::drawDigit(pressure % 10, 8, 0, isBigDigits);
+  DisplayDigits::draw((pressure % 1000) / 100, 0, 0, isBigDigits);
+  DisplayDigits::draw((pressure % 100) / 10, 4, 0, isBigDigits);
+  DisplayDigits::draw(pressure % 10, 8, 0, isBigDigits);
   LCD::setCursor(11, static_cast<uint8_t>(isBigDigits ? 3 : 1));
   LCD::printF("mm");
 }
@@ -147,16 +148,18 @@ static void drawPressure(int pressure, bool isBigDigits) {
 void resetState() {
   s_previousState = DisplayState();
   ClockDisplay::resetState();
+  SecondDots::resetState();
 }
 
 void draw(float temperature, int humidity, int pressure, int co2, int rain, int hours, int minutes,
-          UI::MainDisplayMode mode, bool isBigDigits, bool isDotOn) {
+          UI::MainDisplayMode mode, bool isBigDigits, uint8_t seconds) {
   const bool isForceRedraw = !s_previousState.isInitialized || s_previousState.mode != static_cast<uint8_t>(mode) ||
                              s_previousState.isBigDigits != isBigDigits;
   if (isForceRedraw) {
     DisplayDigits::loadChars(isBigDigits);
     s_previousState = DisplayState();
     ClockDisplay::resetState();
+    SecondDots::resetState();
   }
 
   const int roundedTemperature = static_cast<int>(temperature >= 0.0F ? temperature + 0.5F : temperature - 0.5F);
@@ -319,7 +322,8 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
     s_previousState.rain = rain;
   }
 
-  ClockDisplay::drawClock(hours, minutes, mode, isBigDigits, isDotOn);
+  ClockDisplay::drawClock(hours, minutes, mode, isBigDigits);
+  SecondDots::draw(mode, isBigDigits, seconds);
   s_previousState.mode = static_cast<uint8_t>(mode);
   s_previousState.isBigDigits = isBigDigits;
   s_previousState.isInitialized = true;

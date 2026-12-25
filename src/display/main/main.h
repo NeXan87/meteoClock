@@ -14,9 +14,9 @@ namespace MainDisplay {
 /// @param minutes Минуты.
 /// @param mode Режим главного экрана.
 /// @param isBigDigits true, если включены крупные цифры.
-/// @param isDotOn true, если разделитель времени включён.
+/// @param seconds Секунда текущего времени RTC.
 void draw(float temperature, int humidity, int pressure, int co2, int rain, int hours, int minutes,
-          UI::MainDisplayMode mode, bool isBigDigits, bool isDotOn);
+          UI::MainDisplayMode mode, bool isBigDigits, uint8_t seconds);
 
 /// Сбрасывает кэш главного экрана для полной перерисовки.
 void resetState();

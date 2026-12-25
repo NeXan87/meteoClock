@@ -53,7 +53,7 @@ void loadChars(bool isBig) {
   }
 }
 
-void drawDigit(int digit, int x, int y, bool isBig) {
+void draw(int digit, int x, int y, bool isBig) {
   static const uint8_t small[11][6] PROGMEM = {
       {255, 1, 255, 255, 2, 255}, {32, 255, 32, 32, 255, 32}, {3, 3, 255, 255, 4, 4},   {3, 3, 255, 4, 4, 255},
       {255, 0, 255, 5, 5, 255},   {255, 3, 3, 4, 4, 255},     {255, 3, 3, 255, 4, 255}, {1, 1, 255, 32, 255, 32},

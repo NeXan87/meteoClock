@@ -97,7 +97,17 @@
 // ================= CLOCK =================
 
 #define RESET_CLOCK            0    // при первом запуске сбросить, затем установить 0 и прошить снова
-#define CLOCK_TICK_INTERVAL_MS 500  // тик для мигания точек и подсчёта секунд
+#define CLOCK_TICK_INTERVAL_MS 1000  // период синхронизации времени с RTC
+
+// ================= SECOND DOTS =================
+
+#define SECOND_DOTS_PHASE_COUNT 2  // число фаз разделителя времени по секундам RTC
+
+// ================= LCD CHARACTERS =================
+
+#define LCD_CHAR_DOT_BIG  223  // крупная точка разделителя времени
+#define LCD_CHAR_SPACE    32   // пробел
+#define LCD_CHAR_COLON    58   // двоеточие разделителя времени
 
 // ================= SENSOR LOGIC =================
 
