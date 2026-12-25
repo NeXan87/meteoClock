@@ -20,11 +20,14 @@ static void drawPlot(int row, int width, int height, int min_val, int max_val, c
     min_value = min(plotValue, min_value);
   }
 
+  int32_t scaleMin = min_val;
+  int32_t scaleMax = max_val;
+
   // Меняем пределы графика на фактические значения и отображаем метку режима шкалы.
   LCD::setCursor(LCD_PLOT_COLUMN, 0);
   if ((ClockSettings::getMaxOnData() & (1U << scaleIndex)) > 0U) {
-    max_val = max_value;
-    min_val = min_value;
+    scaleMax = max_value;
+    scaleMin = min_value;
     LCD::write(0b01011110);
     LCD::setCursor(LCD_PLOT_COLUMN, 3);
     LCD::write(0);
@@ -34,8 +37,8 @@ static void drawPlot(int row, int width, int height, int min_val, int max_val, c
     LCD::write(0b01011110);
   }
 
-  if (min_val >= max_val) {
-    max_val = min_val + 1;
+  if (scaleMin >= scaleMax) {
+    scaleMax = scaleMin + 1;
   }
   LCD::setCursor(LCD_PLOT_COLUMN, 1);
   LCD::write(209);
@@ -56,13 +59,17 @@ static void drawPlot(int row, int width, int height, int min_val, int max_val, c
     byte infill = 0;
     byte fract = 0;
     const int16_t plotValue = PlotData::getPlotValue(plotData, i);
-    if (plotValue > min_val) {
-      infill = static_cast<byte>(static_cast<float>(plotValue - min_val) / (max_val - min_val) * height * 10);
+    if (plotValue > scaleMin) {
+      const uint32_t valueOffset = static_cast<uint32_t>(static_cast<int32_t>(plotValue) - scaleMin);
+      const uint32_t scaleRange = static_cast<uint32_t>(scaleMax - scaleMin);
+      const uint32_t scaledInfill = valueOffset * static_cast<uint32_t>(height) * 10U / scaleRange;
+      const uint32_t maxScaledInfill = static_cast<uint32_t>(height) * 10U;
+      const uint32_t boundedInfill = min(scaledInfill, maxScaledInfill);
+      fract = static_cast<byte>((boundedInfill % 10U) * 8U / 10U);
+      infill = static_cast<byte>(boundedInfill / 10U);
     } else {
       infill = 0;
     }
-    fract = static_cast<byte>((float)(infill % 10) * 8 / 10);
-    infill = static_cast<byte>(infill / 10);
 
     for (int n = 0; n < height; n++) {
       if (n < infill && infill > 0) {
