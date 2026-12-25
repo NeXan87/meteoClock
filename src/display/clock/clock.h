@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ui/enums.h"
+#include "display/main_display/main_display.h"
 
 namespace ClockDisplay {
 

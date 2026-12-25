@@ -9,7 +9,6 @@
 
 #include "drivers/rtc/rtc.h"
 #include "ui/clock_settings/clock_settings.h"
-#include "ui/enums.h"
 #include "display/main_display/main_display.h"
 #include "display/plot/plot.h"
 #include "display/second_dots/second_dots.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ui/enums.h"
+#include "ui/ui/ui.h"
 
 namespace PlotDisplay {
 

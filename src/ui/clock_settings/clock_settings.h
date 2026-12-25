@@ -2,8 +2,43 @@
 
 #include <stdint.h>
 
+#include "display/main_display/main_display.h"
 #include "drivers/button/button.h"
-#include "ui/enums.h"
+#include "ui/ui/ui.h"
+
+// Тип живёт в namespace UI: так его использует clock_settings.cpp (UI::MenuMode).
+namespace UI {
+
+/**
+ * Пункты главного меню настроек (s_menuItem в режиме Mode::Menu).
+ * Порядок значений = порядок пунктов в меню, нумерация неявная с нуля.
+ * Расширение: новый пункт вставляется в нужное место перечисления, для него
+ * добавляются case в drawMenu() и обработку удержания в handleEvent() в
+ * clock_settings.cpp. Пункты графиков должны оставаться непрерывным блоком;
+ * Save и Exit находятся после него.
+ */
+enum class MenuMode : uint8_t {
+  LedBrightDay,       // дневная яркость светодиода
+  LedBrightNight,     // ночная яркость светодиода
+  LcdBrightDay,       // дневная яркость экрана
+  LcdBrightNight,     // ночная яркость экрана
+  BrightThreshold,    // порог ночного режима по фоторезистору
+  LedMode,            // режим светодиода — переход в Mode::LED_Mode
+  TimeDate,           // настройка времени и даты
+  TemperatureOffset,  // компенсация нагрева датчика
+  GraphCO2Hour,       // видимость графика CO2, час — бит 0 маски видимости
+  GraphCO2Day,        // видимость графика CO2, день — бит 1 маски видимости
+  GraphHumHour,       // видимость графика влажности, час — бит 2 маски видимости
+  GraphHumDay,        // видимость графика влажности, день — бит 3 маски видимости
+  GraphTempHour,      // видимость графика температуры, час — бит 4 маски видимости
+  GraphTempDay,       // видимость графика температуры, день — бит 5 маски видимости
+  GraphPressHour,     // видимость графика давления, час — бит 6 маски видимости
+  GraphPressDay,      // видимость графика давления, день — бит 7 маски видимости
+  Save,               // сохранить настройки и выйти
+  Exit                // выход без сохранения
+};
+
+}  // namespace UI
 
 namespace ClockSettings {
 
