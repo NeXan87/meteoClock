@@ -1,5 +1,7 @@
 #include "logic/rain_forecast/rain_forecast.h"
 
+#include <stdint.h>
+
 #include <Arduino.h>
 
 #include "config.h"
@@ -13,7 +15,7 @@ static float s_pressureSum = 0.0F;
 static float s_pressureSamples[RAIN_FORECAST_SAMPLE_COUNT];
 static byte s_nextSample = 0;
 static byte s_sampleCount = 0;
-static long s_pressureArray[RAIN_FORECAST_PRESSURE_SAMPLE_COUNT];
+static int16_t s_pressureArray[RAIN_FORECAST_PRESSURE_SAMPLE_COUNT];
 static int s_rainForecast = 0;
 
 void initRainForecast() {
@@ -23,8 +25,8 @@ void initRainForecast() {
   s_nextSample = 0;
   s_sampleCount = 0;
 
-  const long initialPressure = static_cast<long>(BME280::getPres() / BME280_PA_TO_MMHG);
-  for (long& pressure : s_pressureArray) {
+  const int16_t initialPressure = static_cast<int16_t>(BME280::getPres() / BME280_PA_TO_MMHG);
+  for (int16_t& pressure : s_pressureArray) {
     pressure = initialPressure;
   }
 }
@@ -58,7 +60,8 @@ void updateRainForecast() {
   for (byte i = 0; i < RAIN_FORECAST_PRESSURE_SAMPLE_COUNT - 1; i++) {
     s_pressureArray[i] = s_pressureArray[i + 1];
   }
-  s_pressureArray[RAIN_FORECAST_PRESSURE_SAMPLE_COUNT - 1] = static_cast<long>(averagePressure / BME280_PA_TO_MMHG);
+  s_pressureArray[RAIN_FORECAST_PRESSURE_SAMPLE_COUNT - 1] =
+      static_cast<int16_t>(averagePressure / BME280_PA_TO_MMHG);
 
   long sumX = 0;
   long sumY = 0;
