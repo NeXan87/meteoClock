@@ -1,4 +1,4 @@
-#include "./main.h"
+#include "./main_display.h"
 
 #include "display/clock/clock.h"
 #include "display/custom_chars/custom_chars.h"

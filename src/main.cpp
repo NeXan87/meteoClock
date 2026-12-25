@@ -3,7 +3,7 @@
 
 #include "config.h"
 #include "display/backlight/backlight.h"
-#include "display/main/main.h"
+#include "display/main_display/main_display.h"
 #include "drivers/bme280/bme280.h"
 #include "drivers/button/button.h"
 #include "drivers/lcd/lcd.h"
