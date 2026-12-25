@@ -116,6 +116,11 @@
 #define LCD_CHAR_DECIMAL_BIG       1  // слот пользовательского символа крупной точки (полоса)
 #define LCD_CHAR_DIAGONAL_UP       4  // слот диагонали «/» знака % крупного шрифта
 #define LCD_CHAR_DIAGONAL_DOWN     5  // слот диагонали «\» знака % крупного шрифта
+#define LCD_CHAR_PLOT_MARKER       0    // слот точки-маркера на шкале графика
+#define LCD_CHAR_ARROW_RIGHT       0b01011110  // стрелка «→» (0x5E) — индикатор авто-масштаба графика
+#define LCD_CHAR_PLOT_AXIS         209  // символ «б» (0xD1) ROM A00 — вертикальная ось графика
+#define LCD_CHAR_PLOT_FULL         255  // полностью залитая ячейка столбика графика
+#define LCD_CHAR_PLOT_EMPTY        16   // пустая ячейка столбика графика
 
 // ================= SENSOR LOGIC =================
 
@@ -177,6 +182,9 @@
 #define PLOT_DAY_INTERVAL_MS \
   ((unsigned long)(1.6 * 60.0 * 60.0 * 1000.0))  // интервал обновления суточного графика (мс)
 #define DEFAULT_PLOT_WIDTH PLOT_WIDTH            // переопределение для совместимости
+#define PLOT_BAR_FRACT_FACTOR 10                 // множитель фиксированной точки при расчёте заливки столбика
+#define PLOT_CELL_ROWS 8                         // пиксельных строк в знакоместе LCD
+#define PLOT_BAR_ROW (PLOT_HEIGHT - 1)           // строка экрана, где лежит основание столбиков графика
 
 // ================= RAIN FORECAST =================
 
