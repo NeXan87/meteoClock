@@ -66,7 +66,7 @@ void loop() {
 
     LightSensor::update();
     LEDController::update();
-    Backlight::apply();
+    Backlight::update();
 
     if (UI::currentMode() == static_cast<uint8_t>(UI::Mode::Clock)) {
 #if (CO2_SENSOR == 1)
