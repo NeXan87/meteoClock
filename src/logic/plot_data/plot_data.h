@@ -16,14 +16,32 @@ enum class PlotSeries : uint8_t {
   CO2_DAY      ///< Суточные значения CO2.
 };
 
+/// Тип элемента хранимого ряда графика.
+enum class PlotValueType : uint8_t {
+  INT8,   ///< Знаковое 8-битное значение.
+  UINT8,  ///< Беззнаковое 8-битное значение.
+  INT16   ///< Знаковое 16-битное значение.
+};
+
+/// Представление ряда графика с его фактической шириной элемента.
+struct PlotDataView {
+  const void* data;
+  PlotValueType valueType;
+};
+
 /// Инициализирует таймеры и очищает историю измерений.
 void initPlotData();
 
 /// Обновляет историю графиков по таймерам. Вызывать из loop() после обновления датчиков.
 void updatePlotData();
 
-/// Возвращает историю выбранного графика для чтения.
+/// Возвращает представление истории выбранного графика для чтения.
 /// @param series Идентификатор набора данных.
-const int* getPlotData(PlotSeries series);
+PlotDataView getPlotData(PlotSeries series);
+
+/// Возвращает значение точки из представления ряда.
+/// @param plotData Представление ряда графика.
+/// @param index Индекс точки.
+int16_t getPlotValue(const PlotDataView& plotData, uint8_t index);
 
 }  // namespace PlotData

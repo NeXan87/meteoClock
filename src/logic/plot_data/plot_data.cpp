@@ -10,14 +10,14 @@
 
 namespace PlotData {
 
-static int s_tempHour[PLOT_SAMPLES];
-static int s_tempDay[PLOT_SAMPLES];
-static int s_humHour[PLOT_SAMPLES];
-static int s_humDay[PLOT_SAMPLES];
-static int s_pressHour[PLOT_SAMPLES];
-static int s_pressDay[PLOT_SAMPLES];
-static int s_co2Hour[PLOT_SAMPLES];
-static int s_co2Day[PLOT_SAMPLES];
+static int8_t s_tempHour[PLOT_SAMPLES];
+static int8_t s_tempDay[PLOT_SAMPLES];
+static uint8_t s_humHour[PLOT_SAMPLES];
+static uint8_t s_humDay[PLOT_SAMPLES];
+static int16_t s_pressHour[PLOT_SAMPLES];
+static int16_t s_pressDay[PLOT_SAMPLES];
+static int16_t s_co2Hour[PLOT_SAMPLES];
+static int16_t s_co2Day[PLOT_SAMPLES];
 
 static unsigned long s_hourPlotTimer;
 static unsigned long s_dayPlotTimer;
@@ -53,11 +53,11 @@ void updatePlotData() {
       s_co2Hour[i] = s_co2Hour[i + 1];
     }
 
-    s_tempHour[PLOT_SAMPLES - 1] = static_cast<int>(BME280::getTemp());
-    s_humHour[PLOT_SAMPLES - 1] = static_cast<int>(BME280::getHumidity());
-    s_pressHour[PLOT_SAMPLES - 1] = static_cast<int>(BME280::getPres());
+    s_tempHour[PLOT_SAMPLES - 1] = static_cast<int8_t>(BME280::getTemp());
+    s_humHour[PLOT_SAMPLES - 1] = static_cast<uint8_t>(BME280::getHumidity());
+    s_pressHour[PLOT_SAMPLES - 1] = static_cast<int16_t>(BME280::getPres());
 #if (CO2_SENSOR == 1)
-    s_co2Hour[PLOT_SAMPLES - 1] = MHZ19::getCO2();
+    s_co2Hour[PLOT_SAMPLES - 1] = static_cast<int16_t>(MHZ19::getCO2());
 #else
     s_co2Hour[PLOT_SAMPLES - 1] = 0;
 #endif
@@ -85,33 +85,46 @@ void updatePlotData() {
       s_pressDay[i] = s_pressDay[i + 1];
       s_co2Day[i] = s_co2Day[i + 1];
     }
-    s_tempDay[PLOT_SAMPLES - 1] = static_cast<int>(averageTemp);
-    s_humDay[PLOT_SAMPLES - 1] = static_cast<int>(averageHumidity);
-    s_pressDay[PLOT_SAMPLES - 1] = static_cast<int>(averagePressure);
-    s_co2Day[PLOT_SAMPLES - 1] = static_cast<int>(averageCO2);
+    s_tempDay[PLOT_SAMPLES - 1] = static_cast<int8_t>(averageTemp);
+    s_humDay[PLOT_SAMPLES - 1] = static_cast<uint8_t>(averageHumidity);
+    s_pressDay[PLOT_SAMPLES - 1] = static_cast<int16_t>(averagePressure);
+    s_co2Day[PLOT_SAMPLES - 1] = static_cast<int16_t>(averageCO2);
   }
 }
 
-const int* getPlotData(PlotSeries series) {
+PlotDataView getPlotData(PlotSeries series) {
   switch (series) {
   case PlotSeries::TEMP_HOUR:
-    return s_tempHour;
+    return {s_tempHour, PlotValueType::INT8};
   case PlotSeries::TEMP_DAY:
-    return s_tempDay;
+    return {s_tempDay, PlotValueType::INT8};
   case PlotSeries::HUM_HOUR:
-    return s_humHour;
+    return {s_humHour, PlotValueType::UINT8};
   case PlotSeries::HUM_DAY:
-    return s_humDay;
+    return {s_humDay, PlotValueType::UINT8};
   case PlotSeries::PRESS_HOUR:
-    return s_pressHour;
+    return {s_pressHour, PlotValueType::INT16};
   case PlotSeries::PRESS_DAY:
-    return s_pressDay;
+    return {s_pressDay, PlotValueType::INT16};
   case PlotSeries::CO2_HOUR:
-    return s_co2Hour;
+    return {s_co2Hour, PlotValueType::INT16};
   case PlotSeries::CO2_DAY:
-    return s_co2Day;
+    return {s_co2Day, PlotValueType::INT16};
   default:
-    return nullptr;
+    return {nullptr, PlotValueType::INT16};
+  }
+}
+
+int16_t getPlotValue(const PlotDataView& plotData, uint8_t index) {
+  switch (plotData.valueType) {
+  case PlotValueType::INT8:
+    return static_cast<const int8_t*>(plotData.data)[index];
+  case PlotValueType::UINT8:
+    return static_cast<const uint8_t*>(plotData.data)[index];
+  case PlotValueType::INT16:
+    return static_cast<const int16_t*>(plotData.data)[index];
+  default:
+    return 0;
   }
 }
 
