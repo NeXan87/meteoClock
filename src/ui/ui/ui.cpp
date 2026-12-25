@@ -4,18 +4,35 @@
 
 #include "config.h"
 #include "display/display/display.h"
+#include "display/time_set_display/time_set_display.h"
 #include "drivers/button/button.h"
 #include "drivers/rtc/rtc.h"
 #include "ui/clock_settings/clock_settings.h"
 #include "ui/enums.h"
-#include "ui/main_display/main_display.h"
-#include "ui/plot_display/plot_display.h"
+#include "display/main_display/main_display.h"
+#include "display/plot_display/plot_display.h"
 #include "ui/time_set/time_set.h"
 
 namespace UI {
 
 static Mode mode = Mode::Clock;
 static bool timeSetBlinkState = false;
+
+static TimeSetDisplay::Field getTimeSetDisplayField(TimeSet::Field field) {
+  switch (field) {
+  case TimeSet::Field::HOURS:
+    return TimeSetDisplay::Field::HOURS;
+  case TimeSet::Field::MINUTES:
+    return TimeSetDisplay::Field::MINUTES;
+  case TimeSet::Field::DAY:
+    return TimeSetDisplay::Field::DAY;
+  case TimeSet::Field::MONTH:
+    return TimeSetDisplay::Field::MONTH;
+  case TimeSet::Field::YEAR:
+    return TimeSetDisplay::Field::YEAR;
+  }
+  return TimeSetDisplay::Field::HOURS;
+}
 
 uint8_t currentMode() {
   return static_cast<uint8_t>(mode);
@@ -45,11 +62,17 @@ void tick() {
     }
 
     const bool blinkOn = RTC::isDotOn();
+    uint8_t hours = 0;
+    uint8_t minutes = 0;
+    RTC::CalendarDate date = {};
+    TimeSet::Field field = TimeSet::Field::HOURS;
+    TimeSet::getValues(hours, minutes, date, field);
+    const TimeSetDisplay::Field displayField = getTimeSetDisplayField(field);
     if (event != Button::Event::NONE) {
-      TimeSet::draw(blinkOn);
+      TimeSetDisplay::draw(hours, minutes, date, displayField, blinkOn);
       timeSetBlinkState = blinkOn;
     } else if (blinkOn != timeSetBlinkState) {
-      TimeSet::drawBlinkField(blinkOn);
+      TimeSetDisplay::drawBlinkField(hours, minutes, date, displayField, blinkOn);
       timeSetBlinkState = blinkOn;
     }
     return;
@@ -97,9 +120,15 @@ void tick() {
     } else if (mode == Mode::TimeSet) {
       Display::clear();
       timeSetBlinkState = RTC::isDotOn();
-      TimeSet::draw(timeSetBlinkState);
+      uint8_t hours = 0;
+      uint8_t minutes = 0;
+      RTC::CalendarDate date = {};
+      TimeSet::Field field = TimeSet::Field::HOURS;
+      TimeSet::getValues(hours, minutes, date, field);
+      const TimeSetDisplay::Field displayField = getTimeSetDisplayField(field);
+      TimeSetDisplay::draw(hours, minutes, date, displayField, timeSetBlinkState);
     } else if (mode <= Mode::GraphPressDay) {
-      PlotDisplay::redrawPlotDisplay(mode);
+      PlotDisplay::redrawPlotDisplay(mode, ClockSettings::getMaxOnData());
     } else {
       ClockSettings::draw(mode);
     }

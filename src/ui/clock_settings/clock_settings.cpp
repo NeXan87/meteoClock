@@ -4,6 +4,7 @@
 #include <EEPROM.h>
 
 #include "config.h"
+#include "display/backlight/backlight.h"
 #include "display/custom_chars/custom_chars.h"
 #include "display/display/display.h"
 #include "drivers/bme280/bme280.h"
@@ -44,14 +45,14 @@ static bool isLedBrightnessItem() {
 
 static uint8_t getBrightnessValue() {
   const bool isNight = isNightBrightnessItem();
-  return isLedBrightnessItem() ? LEDController::getBrightness(isNight) : Display::getBrightness(isNight);
+  return isLedBrightnessItem() ? LEDController::getBrightness(isNight) : Backlight::get(isNight);
 }
 
 static void restorePreviewSettings() {
   LEDController::setBrightness(s_ledDayBrightnessOriginal, false);
   LEDController::setBrightness(s_ledNightBrightnessOriginal, true);
-  Display::setBrightness(s_lcdDayBrightnessOriginal, false);
-  Display::setBrightness(s_lcdNightBrightnessOriginal, true);
+  Backlight::set(s_lcdDayBrightnessOriginal, false);
+  Backlight::set(s_lcdNightBrightnessOriginal, true);
   LightSensor::setBrightThreshold(s_brightThresholdOriginal);
   s_brightThresholdDraft = s_brightThresholdOriginal;
 }
@@ -449,8 +450,8 @@ void initClockSettings() {
   if (EEPROM.read(EEPROM_BRIGHT_MODES_MAGIC_ADDR) == EEPROM_MAGIC_VALUE) {
     LEDController::setBrightness(EEPROM.read(EEPROM_LED_DAY_BRIGHT_ADDR), false);
     LEDController::setBrightness(EEPROM.read(EEPROM_LED_NIGHT_BRIGHT_ADDR), true);
-    Display::setBrightness(EEPROM.read(EEPROM_LCD_DAY_BRIGHT_ADDR), false);
-    Display::setBrightness(EEPROM.read(EEPROM_LCD_NIGHT_BRIGHT_ADDR), true);
+    Backlight::set(EEPROM.read(EEPROM_LCD_DAY_BRIGHT_ADDR), false);
+    Backlight::set(EEPROM.read(EEPROM_LCD_NIGHT_BRIGHT_ADDR), true);
   } else {
     const uint8_t led = EEPROM.read(EEPROM_LED_BRIGHT_ADDR);
     const uint8_t lcd = EEPROM.read(EEPROM_LCD_BRIGHT_ADDR);
@@ -458,8 +459,8 @@ void initClockSettings() {
     const uint8_t lcdPercent = static_cast<uint8_t>(lcd * BRIGHT_PERCENT_STEP * 2);
     LEDController::setBrightness(led <= 10 ? ledPercent : BRIGHT_DAY_DEFAULT, false);
     LEDController::setBrightness(led <= 10 ? ledPercent : LED_BRIGHT_NIGHT_DEFAULT, true);
-    Display::setBrightness(lcd <= 10 ? lcdPercent : BRIGHT_DAY_DEFAULT, false);
-    Display::setBrightness(lcd <= 10 ? lcdPercent : LCD_BRIGHT_NIGHT_DEFAULT, true);
+    Backlight::set(lcd <= 10 ? lcdPercent : BRIGHT_DAY_DEFAULT, false);
+    Backlight::set(lcd <= 10 ? lcdPercent : LCD_BRIGHT_NIGHT_DEFAULT, true);
   }
   LEDController::setMode(static_cast<LEDController::LEDBindMode>(EEPROM.read(EEPROM_LED_TYPE_ADDR)));
 }
@@ -511,8 +512,8 @@ void saveClockSettings() {
   EEPROM.write(EEPROM_BIGDIG_ADDR, static_cast<uint8_t>(s_isBigDigitsEnabled));
   EEPROM.write(EEPROM_LED_DAY_BRIGHT_ADDR, LEDController::getBrightness(false));
   EEPROM.write(EEPROM_LED_NIGHT_BRIGHT_ADDR, LEDController::getBrightness(true));
-  EEPROM.write(EEPROM_LCD_DAY_BRIGHT_ADDR, Display::getBrightness(false));
-  EEPROM.write(EEPROM_LCD_NIGHT_BRIGHT_ADDR, Display::getBrightness(true));
+  EEPROM.write(EEPROM_LCD_DAY_BRIGHT_ADDR, Backlight::get(false));
+  EEPROM.write(EEPROM_LCD_NIGHT_BRIGHT_ADDR, Backlight::get(true));
   EEPROM.write(EEPROM_BRIGHT_MODES_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
   EEPROM.write(EEPROM_LED_TYPE_ADDR, static_cast<uint8_t>(LEDController::getMode()));
   LightSensor::setBrightThreshold(s_brightThresholdDraft);
@@ -529,8 +530,8 @@ void openMenu() {
   s_brightThresholdDraft = LightSensor::getBrightThreshold();
   s_ledDayBrightnessOriginal = LEDController::getBrightness(false);
   s_ledNightBrightnessOriginal = LEDController::getBrightness(true);
-  s_lcdDayBrightnessOriginal = Display::getBrightness(false);
-  s_lcdNightBrightnessOriginal = Display::getBrightness(true);
+  s_lcdDayBrightnessOriginal = Backlight::get(false);
+  s_lcdNightBrightnessOriginal = Backlight::get(true);
   s_brightThresholdOriginal = s_brightThresholdDraft;
   s_tempOffsetDraft = BME280::getTempOffset();
   s_lastEventMs = millis();
@@ -581,7 +582,7 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       if (isLedBrightnessItem()) {
         LEDController::setBrightness(nextBrightness, isNight);
       } else {
-        Display::setBrightness(nextBrightness, isNight);
+        Backlight::set(nextBrightness, isNight);
       }
       return true;
     }

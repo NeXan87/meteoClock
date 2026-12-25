@@ -1,4 +1,4 @@
-#include "drivers/button/button.h"
+#include "./button.h"
 
 #include <Arduino.h>
 #include "config.h"

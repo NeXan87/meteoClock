@@ -1,4 +1,4 @@
-#include "utils/light_sensor/light_sensor.h"
+#include "./light_sensor.h"
 
 #include <Arduino.h>
 

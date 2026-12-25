@@ -1,4 +1,4 @@
-#include "ui/clock_display/clock_display.h"
+#include "./clock_display.h"
 
 #include "config.h"
 #include "display/display_digits/display_digits.h"
@@ -29,8 +29,8 @@ void resetState() {
 
 void drawClock(int hours, int minutes, UI::MainDisplayMode mode, bool isBigDigits, bool isDotOn) {
   const bool isMainTimeMode = mode == UI::MainDisplayMode::Time;
-  const bool isModeChanged = !s_isInitialized || s_previousMode != static_cast<uint8_t>(mode) ||
-                             s_previousBigDigits != isBigDigits;
+  const bool isModeChanged =
+      !s_isInitialized || s_previousMode != static_cast<uint8_t>(mode) || s_previousBigDigits != isBigDigits;
 
   if (isModeChanged || hours != s_previousHours || minutes != s_previousMinutes) {
     if (isMainTimeMode) {

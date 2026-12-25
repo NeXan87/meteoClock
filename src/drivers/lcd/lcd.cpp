@@ -1,4 +1,4 @@
-#include "drivers/lcd/lcd.h"
+#include "./lcd.h"
 
 #include <LiquidCrystal_I2C.h>
 
@@ -13,7 +13,7 @@ void init() {
   lcd.backlight();
   lcd.clear();
   pinMode(BACKLIGHT, OUTPUT);
-  setBacklightBrightness(BRIGHT_PWM_MAX);
+  setBacklight(BRIGHT_PWM_MAX);
   if (DEBUG) {
     Serial.println("Display::init called");
     lcd.clear();
@@ -22,8 +22,8 @@ void init() {
   }
 }
 
-void setBacklightBrightness(uint8_t brightness) {
-  analogWrite(BACKLIGHT, brightness);
+void setBacklight(uint8_t pwm) {
+  analogWrite(BACKLIGHT, pwm);
 }
 
 void clear() {

@@ -1,4 +1,4 @@
-#include "drivers/rtc/rtc.h"
+#include "./rtc.h"
 
 #include <Arduino.h>
 #include <RTClib.h>

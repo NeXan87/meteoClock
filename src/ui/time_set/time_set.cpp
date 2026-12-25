@@ -3,8 +3,6 @@
 #include <Arduino.h>
 
 #include "config.h"
-#include "display/custom_chars/custom_chars.h"
-#include "drivers/lcd/lcd.h"
 #include "drivers/rtc/rtc.h"
 #include "utils/button_action/button_action.h"
 
@@ -18,7 +16,7 @@ struct TimeSetValues {
 
 static bool s_isActive = false;
 static TimeSetValues s_values = {};
-static TimeSetField s_field = TimeSetField::HOURS;
+static Field s_field = Field::HOURS;
 static unsigned long s_lastEventMs = 0;
 
 static bool isLeapYear(uint16_t year) {
@@ -48,21 +46,21 @@ static void correctDayForMonth() {
 
 static void changeSelectedValue(bool increase) {
   switch (s_field) {
-  case TimeSetField::HOURS:
+  case Field::HOURS:
     if (increase) {
       s_values.hours = static_cast<uint8_t>((s_values.hours + 1U) % 24U);
     } else {
       s_values.hours = s_values.hours == 0U ? 23U : static_cast<uint8_t>(s_values.hours - 1U);
     }
     break;
-  case TimeSetField::MINUTES:
+  case Field::MINUTES:
     if (increase) {
       s_values.minutes = static_cast<uint8_t>((s_values.minutes + 1U) % 60U);
     } else {
       s_values.minutes = s_values.minutes == 0U ? 59U : static_cast<uint8_t>(s_values.minutes - 1U);
     }
     break;
-  case TimeSetField::DAY: {
+  case Field::DAY: {
     const uint8_t lastDay = getDaysInMonth(s_values.date.month, s_values.date.year);
     if (increase) {
       s_values.date.day = s_values.date.day == lastDay ? 1U : static_cast<uint8_t>(s_values.date.day + 1U);
@@ -71,7 +69,7 @@ static void changeSelectedValue(bool increase) {
     }
     break;
   }
-  case TimeSetField::MONTH:
+  case Field::MONTH:
     if (increase) {
       s_values.date.month = s_values.date.month == 12U ? 1U : static_cast<uint8_t>(s_values.date.month + 1U);
     } else {
@@ -79,7 +77,7 @@ static void changeSelectedValue(bool increase) {
     }
     correctDayForMonth();
     break;
-  case TimeSetField::YEAR:
+  case Field::YEAR:
     if (increase) {
       s_values.date.year =
           s_values.date.year == TIME_SET_YEAR_MAX ? TIME_SET_YEAR_MIN : static_cast<uint16_t>(s_values.date.year + 1U);
@@ -94,20 +92,20 @@ static void changeSelectedValue(bool increase) {
 
 static void advanceField() {
   switch (s_field) {
-  case TimeSetField::HOURS:
-    s_field = TimeSetField::MINUTES;
+  case Field::HOURS:
+    s_field = Field::MINUTES;
     break;
-  case TimeSetField::MINUTES:
-    s_field = TimeSetField::DAY;
+  case Field::MINUTES:
+    s_field = Field::DAY;
     break;
-  case TimeSetField::DAY:
-    s_field = TimeSetField::MONTH;
+  case Field::DAY:
+    s_field = Field::MONTH;
     break;
-  case TimeSetField::MONTH:
-    s_field = TimeSetField::YEAR;
+  case Field::MONTH:
+    s_field = Field::YEAR;
     break;
-  case TimeSetField::YEAR:
-    s_field = TimeSetField::HOURS;
+  case Field::YEAR:
+    s_field = Field::HOURS;
     break;
   }
 }
@@ -120,7 +118,7 @@ void startTimeSet() {
   if (s_values.date.year < TIME_SET_YEAR_MIN || s_values.date.year > TIME_SET_YEAR_MAX) {
     s_values.date.year = TIME_SET_YEAR_MIN;
   }
-  s_field = TimeSetField::HOURS;
+  s_field = Field::HOURS;
   s_lastEventMs = millis();
   s_isActive = true;
 }
@@ -159,104 +157,11 @@ bool isTimeSetActive() {
   return s_isActive;
 }
 
-static void printTwoDigits(uint8_t value) {
-  if (value < 10U) {
-    LCD::printF("0");
-  }
-  LCD::printInt(value);
-}
-
-static void drawSelectedField(bool isBlinkOn) {
-  switch (s_field) {
-  case TimeSetField::HOURS:
-    LCD::setCursor(TIME_SET_HOURS_COLUMN, 1);
-    if (isBlinkOn) {
-      printTwoDigits(s_values.hours);
-    } else {
-      LCD::printF("  ");
-    }
-    break;
-  case TimeSetField::MINUTES:
-    LCD::setCursor(TIME_SET_MINUTES_COLUMN, 1);
-    if (isBlinkOn) {
-      printTwoDigits(s_values.minutes);
-    } else {
-      LCD::printF("  ");
-    }
-    break;
-  case TimeSetField::DAY:
-    LCD::setCursor(TIME_SET_DAY_COLUMN, 2);
-    if (isBlinkOn) {
-      printTwoDigits(s_values.date.day);
-    } else {
-      LCD::printF("  ");
-    }
-    break;
-  case TimeSetField::MONTH:
-    LCD::setCursor(TIME_SET_MONTH_COLUMN, 2);
-    if (isBlinkOn) {
-      printTwoDigits(s_values.date.month);
-    } else {
-      LCD::printF("  ");
-    }
-    break;
-  case TimeSetField::YEAR:
-    LCD::setCursor(TIME_SET_YEAR_COLUMN, 2);
-    if (isBlinkOn) {
-      LCD::printInt(s_values.date.year / 100U);
-      printTwoDigits(static_cast<uint8_t>(s_values.date.year % 100U));
-    } else {
-      LCD::printF("    ");
-    }
-    break;
-  }
-}
-
-void drawBlinkField(bool isBlinkOn) {
-  drawSelectedField(isBlinkOn);
-}
-
-void draw(bool isBlinkOn) {
-  LCD::setCursor(0, 0);
-  LCD::printF("HACTPO");
-  LCD::write(RUS::J);
-  LCD::printF("KA BPEMEH");
-  LCD::write(RUS::I);
-  LCD::printF("   ");
-
-  LCD::setCursor(0, 1);
-  LCD::printF("BPEM");
-  LCD::write(RUS::YA);
-  LCD::printF(": ");
-  printTwoDigits(s_values.hours);
-  LCD::printF(":");
-  printTwoDigits(s_values.minutes);
-  LCD::printF("        ");
-
-  LCD::setCursor(0, 2);
-  LCD::write(RUS::D);
-  LCD::printF("ATA: ");
-  printTwoDigits(s_values.date.day);
-  LCD::printF(".");
-  printTwoDigits(s_values.date.month);
-  LCD::printF(".");
-  LCD::printInt(s_values.date.year / 100U);
-  printTwoDigits(static_cast<uint8_t>(s_values.date.year % 100U));
-  LCD::printF("    ");
-
-  drawSelectedField(isBlinkOn);
-
-  LCD::setCursor(0, 3);
-  LCD::printF("1:+ 2:- ");
-  LCD::write(RUS::U);
-  LCD::write(RUS::D);
-  LCD::printF("EP");
-  LCD::write(RUS::ZH);
-  LCD::printF(":");
-  LCD::write(RUS::D);
-  LCD::printF("A");
-  LCD::write(RUS::L);
-  LCD::printF("EE");
+void getValues(uint8_t& hours, uint8_t& minutes, RTC::CalendarDate& date, Field& field) {
+  hours = s_values.hours;
+  minutes = s_values.minutes;
+  date = s_values.date;
+  field = s_field;
 }
 
 }  // namespace TimeSet

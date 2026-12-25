@@ -1,4 +1,4 @@
-#include "ui/plot_display/plot_display.h"
+#include "./plot_display.h"
 
 #include <Arduino.h>
 
@@ -6,12 +6,11 @@
 #include "display/display/display.h"
 #include "drivers/lcd/lcd.h"
 #include "logic/plot_data/plot_data.h"
-#include "ui/clock_settings/clock_settings.h"
 
 namespace PlotDisplay {
 
 static void drawPlot(int row, int width, int height, int min_val, int max_val, const PlotData::PlotDataView& plotData,
-                     const char* label1, const char* label2, uint8_t scaleIndex) {
+                     const char* label1, const char* label2, uint8_t scaleIndex, uint16_t maxOnData) {
   int max_value = -32000;
   int min_value = 32000;
   for (byte i = 0; i < PLOT_SAMPLES; i++) {
@@ -25,7 +24,7 @@ static void drawPlot(int row, int width, int height, int min_val, int max_val, c
 
   // Меняем пределы графика на фактические значения и отображаем метку режима шкалы.
   LCD::setCursor(LCD_PLOT_COLUMN, 0);
-  if ((ClockSettings::getMaxOnData() & (1U << scaleIndex)) > 0U) {
+  if ((maxOnData & (1U << scaleIndex)) > 0U) {
     scaleMax = max_value;
     scaleMin = min_value;
     LCD::write(0b01011110);
@@ -96,7 +95,7 @@ static void drawPlot(int row, int width, int height, int min_val, int max_val, c
   }
 }
 
-void redrawPlotDisplay(UI::Mode mode) {
+void redrawPlotDisplay(UI::Mode mode, uint16_t maxOnData) {
   Display::loadPlotChars();
   Display::clear();
   const uint8_t scaleIndex = static_cast<uint8_t>(mode) - static_cast<uint8_t>(UI::Mode::GraphCO2Hour);
@@ -104,35 +103,35 @@ void redrawPlotDisplay(UI::Mode mode) {
   switch (mode) {
   case UI::Mode::GraphCO2Hour:
     plotData = PlotData::getPlotData(PlotData::PlotSeries::CO2_HOUR);
-    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, CO2_MIN, CO2_MAX, plotData, "c ", "hr", scaleIndex);
+    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, CO2_MIN, CO2_MAX, plotData, "c ", "hr", scaleIndex, maxOnData);
     break;
   case UI::Mode::GraphCO2Day:
     plotData = PlotData::getPlotData(PlotData::PlotSeries::CO2_DAY);
-    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, CO2_MIN, CO2_MAX, plotData, "c ", "da", scaleIndex);
+    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, CO2_MIN, CO2_MAX, plotData, "c ", "da", scaleIndex, maxOnData);
     break;
   case UI::Mode::GraphHumHour:
     plotData = PlotData::getPlotData(PlotData::PlotSeries::HUM_HOUR);
-    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, HUM_MIN, HUM_MAX, plotData, "h%", "hr", scaleIndex);
+    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, HUM_MIN, HUM_MAX, plotData, "h%", "hr", scaleIndex, maxOnData);
     break;
   case UI::Mode::GraphHumDay:
     plotData = PlotData::getPlotData(PlotData::PlotSeries::HUM_DAY);
-    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, HUM_MIN, HUM_MAX, plotData, "h%", "da", scaleIndex);
+    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, HUM_MIN, HUM_MAX, plotData, "h%", "da", scaleIndex, maxOnData);
     break;
   case UI::Mode::GraphTempHour:
     plotData = PlotData::getPlotData(PlotData::PlotSeries::TEMP_HOUR);
-    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, TEMP_MIN, TEMP_MAX, plotData, "t\337", "hr", scaleIndex);
+    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, TEMP_MIN, TEMP_MAX, plotData, "t\337", "hr", scaleIndex, maxOnData);
     break;
   case UI::Mode::GraphTempDay:
     plotData = PlotData::getPlotData(PlotData::PlotSeries::TEMP_DAY);
-    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, TEMP_MIN, TEMP_MAX, plotData, "t\337", "da", scaleIndex);
+    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, TEMP_MIN, TEMP_MAX, plotData, "t\337", "da", scaleIndex, maxOnData);
     break;
   case UI::Mode::GraphPressHour:
     plotData = PlotData::getPlotData(PlotData::PlotSeries::PRESS_HOUR);
-    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, PRESS_MIN, PRESS_MAX, plotData, "p ", "hr", scaleIndex);
+    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, PRESS_MIN, PRESS_MAX, plotData, "p ", "hr", scaleIndex, maxOnData);
     break;
   case UI::Mode::GraphPressDay:
     plotData = PlotData::getPlotData(PlotData::PlotSeries::PRESS_DAY);
-    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, PRESS_MIN, PRESS_MAX, plotData, "p ", "da", scaleIndex);
+    drawPlot(3, PLOT_WIDTH, PLOT_HEIGHT, PRESS_MIN, PRESS_MAX, plotData, "p ", "da", scaleIndex, maxOnData);
     break;
   default:
     break;

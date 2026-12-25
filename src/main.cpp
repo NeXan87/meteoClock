@@ -2,6 +2,7 @@
 #include <EEPROM.h>
 
 #include "config.h"
+#include "display/backlight/backlight.h"
 #include "display/display/display.h"
 #include "drivers/bme280/bme280.h"
 #include "drivers/button/button.h"
@@ -13,7 +14,7 @@
 #include "logic/rain_forecast/rain_forecast.h"
 #include "logic/plot_data/plot_data.h"
 #include "ui/clock_settings/clock_settings.h"
-#include "ui/main_display/main_display.h"
+#include "display/main_display/main_display.h"
 #include "ui/time_set/time_set.h"
 #include "ui/ui/ui.h"
 #include "utils/light_sensor/light_sensor.h"
@@ -65,7 +66,7 @@ void loop() {
 
     LightSensor::update();
     LEDController::update();
-    Display::tick();
+    Backlight::apply();
 
     if (UI::currentMode() == static_cast<uint8_t>(UI::Mode::Clock)) {
 #if (CO2_SENSOR == 1)

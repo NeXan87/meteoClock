@@ -6,6 +6,7 @@ namespace PlotDisplay {
 
 /// Очищает экран и отображает график, соответствующий режиму экрана.
 /// @param mode Режим-экран графика (Mode::GraphCO2Hour..Mode::GraphPressDay).
-void redrawPlotDisplay(UI::Mode mode);
+/// @param maxOnData Маска графиков с автоматическим масштабом.
+void redrawPlotDisplay(UI::Mode mode, uint16_t maxOnData);
 
 }  // namespace PlotDisplay

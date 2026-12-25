@@ -7,7 +7,7 @@
 
 namespace TimeSet {
 
-enum class TimeSetField : uint8_t {
+enum class Field : uint8_t {
   HOURS,    ///< Hour field.
   MINUTES,  ///< Minute field.
   DAY,      ///< Day field.
@@ -27,13 +27,7 @@ void updateTimeSet();
 
 /// Возвращает true, пока редактор времени и даты активен.
 bool isTimeSetActive();
-
-/// Отрисовывает редактор даты и времени с мигающим выбранным полем.
-/// @param isBlinkOn true, когда выбранное поле должно отображаться.
-void draw(bool isBlinkOn);
-
-/// Обновляет только выбранное поле для мигания, не перерисовывая заголовки.
-/// @param isBlinkOn true, когда выбранное поле должно отображаться.
-void drawBlinkField(bool isBlinkOn);
+/// Возвращает текущие значения редактора для слоя отображения.
+void getValues(uint8_t& hours, uint8_t& minutes, RTC::CalendarDate& date, Field& field);
 
 }  // namespace TimeSet

@@ -1,11 +1,11 @@
-#include "ui/main_display/main_display.h"
+#include "./main_display.h"
 
 #include <Arduino.h>
 
 #include "config.h"
+#include "display/clock_display/clock_display.h"
 #include "display/display_digits/display_digits.h"
 #include "drivers/lcd/lcd.h"
-#include "ui/clock_display/clock_display.h"
 
 namespace MainDisplay {
 
