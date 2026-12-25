@@ -1,0 +1,39 @@
+#include "./text_utils.h"
+
+#include "drivers/lcd/lcd.h"
+
+namespace DisplayTextUtils {
+
+uint8_t getNumberWidth(int value) {
+  uint8_t width = 1;
+  int absoluteValue = value < 0 ? -value : value;
+  while (absoluteValue >= 10) {
+    absoluteValue /= 10;
+    ++width;
+  }
+  if (value < 0) {
+    ++width;
+  }
+  return width;
+}
+
+void printPaddedNumber(int value, uint8_t width) {
+  uint8_t numberWidth = getNumberWidth(value);
+  while (numberWidth < width) {
+    LCD::printF(" ");
+    ++numberWidth;
+  }
+  LCD::printInt(value);
+}
+
+void clearRowRange(int startColumn, int endColumn, int row) {
+  if (startColumn > endColumn) {
+    return;
+  }
+  LCD::setCursor(static_cast<uint8_t>(startColumn), static_cast<uint8_t>(row));
+  for (int column = startColumn; column <= endColumn; ++column) {
+    LCD::printF(" ");
+  }
+}
+
+}  // namespace DisplayTextUtils

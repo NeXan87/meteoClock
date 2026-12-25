@@ -56,6 +56,10 @@
 #define LCD_PLOT_COLUMN   15    // колонка, где рисуется указатель/правая область графика
 #define LCD_VALUE_COLUMN  16    // колонка, где выводятся числовые значения справа
 #define LCD_PRINTF_BUFFER 32    // размер буфера для форматированного вывода printf
+#define LCD_VALUE_GAP_COLUMNS 2 // зазор между показателями на малых часах в столбцах
+#define LCD_PLOT_FIELD_WIDTH 4  // ширина поля значения в области графика при крупных цифрах
+#define CO2_WARMUP_PHASES 6     // число фаз ping-pong анимации прогрева CO2 (0, 1, 2, 3, 2, 1)
+#define CO2_WARMUP_DIGITS 4     // число разрядов анимации прогрева CO2
 #define BRIGHT_TRANSITION_MS 300  // длительность плавного перехода яркости по датчику, мс
 
 // ================= MH-Z19 =================
@@ -108,6 +112,10 @@
 #define LCD_CHAR_DOT_BIG  223  // крупная точка разделителя времени
 #define LCD_CHAR_SPACE    32   // пробел
 #define LCD_CHAR_COLON    58   // двоеточие разделителя времени
+#define LCD_CHAR_DOT      46   // точка — разделитель десятых на малых цифрах
+#define LCD_CHAR_DECIMAL_BIG       1  // слот пользовательского символа крупной точки (полоса)
+#define LCD_CHAR_DIAGONAL_UP       4  // слот диагонали «/» знака % крупного шрифта
+#define LCD_CHAR_DIAGONAL_DOWN     5  // слот диагонали «\» знака % крупного шрифта
 
 // ================= SENSOR LOGIC =================
 

@@ -316,7 +316,7 @@ static void drawMenu(UI::Mode mode) {
       }
       if (isTempGraph) {
         LCD::printF("t,");
-        LCD::write(239);
+        LCD::write(LCD_DEGREE_CHAR);
         LCD::printF("C");
       }
       if (isPressGraph) {
