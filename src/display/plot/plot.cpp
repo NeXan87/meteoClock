@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 #include "config.h"
-#include "display/display/display.h"
+#include "display/custom_chars/custom_chars.h"
 #include "drivers/lcd/lcd.h"
 #include "logic/plot_data/plot_data.h"
 
@@ -96,8 +96,8 @@ static void drawPlot(int row, int width, int height, int min_val, int max_val, c
 }
 
 void redrawPlotDisplay(UI::Mode mode, uint16_t maxOnData) {
-  Display::loadPlotChars();
-  Display::clear();
+  CustomChars::loadPlotChars();
+  LCD::clear();
   const uint8_t scaleIndex = static_cast<uint8_t>(mode) - static_cast<uint8_t>(UI::Mode::GraphCO2Hour);
   PlotData::PlotDataView plotData = {nullptr, PlotData::PlotValueType::INT16};
   switch (mode) {

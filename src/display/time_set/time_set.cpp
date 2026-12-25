@@ -1,6 +1,6 @@
 #include "./time_set.h"
 
-#include "display/custom_chars/custom_chars.h"
+#include "display/rus_chars/rus_chars.h"
 #include "drivers/lcd/lcd.h"
 
 namespace TimeSetDisplay {

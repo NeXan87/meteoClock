@@ -4,6 +4,7 @@
 
 #include "config.h"
 #include "display/clock/clock.h"
+#include "display/custom_chars/custom_chars.h"
 #include "display/digits/digits.h"
 #include "display/second_dots/second_dots.h"
 #include "drivers/lcd/lcd.h"
@@ -156,7 +157,7 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
   const bool isForceRedraw = !s_previousState.isInitialized || s_previousState.mode != static_cast<uint8_t>(mode) ||
                              s_previousState.isBigDigits != isBigDigits;
   if (isForceRedraw) {
-    DisplayDigits::loadChars(isBigDigits);
+    CustomChars::loadDigitChars(isBigDigits);
     s_previousState = DisplayState();
     ClockDisplay::resetState();
     SecondDots::resetState();
@@ -322,7 +323,7 @@ void draw(float temperature, int humidity, int pressure, int co2, int rain, int 
     s_previousState.rain = rain;
   }
 
-  ClockDisplay::drawClock(hours, minutes, mode, isBigDigits);
+  ClockDisplay::draw(hours, minutes, mode, isBigDigits);
   SecondDots::draw(mode, isBigDigits, seconds);
   s_previousState.mode = static_cast<uint8_t>(mode);
   s_previousState.isBigDigits = isBigDigits;

@@ -3,9 +3,10 @@
 #include <Arduino.h>
 
 #include "config.h"
-#include "display/display/display.h"
 #include "display/time_set/time_set.h"
 #include "drivers/button/button.h"
+#include "drivers/lcd/lcd.h"
+
 #include "drivers/rtc/rtc.h"
 #include "ui/clock_settings/clock_settings.h"
 #include "ui/enums.h"
@@ -49,7 +50,7 @@ void tick() {
   if (mode == Mode::TimeSet) {
     if (!TimeSet::isTimeSetActive()) {
       mode = Mode::Clock;
-      Display::clear();
+      LCD::clear();
       MainDisplay::resetState();
       return;
     }
@@ -57,7 +58,7 @@ void tick() {
     TimeSet::handleTimeSetEvent(event);
     if (!TimeSet::isTimeSetActive()) {
       mode = Mode::Clock;
-      Display::clear();
+      LCD::clear();
       MainDisplay::resetState();
       return;
     }
@@ -110,17 +111,17 @@ void tick() {
   }
 
   if (ClockSettings::updateClockSettings(mode)) {
-    Display::clear();
+    LCD::clear();
     MainDisplay::resetState();
     return;
   }
 
   if (isChanged) {
     if (mode == Mode::Clock) {
-      Display::clear();
+      LCD::clear();
       MainDisplay::resetState();
     } else if (mode == Mode::TimeSet) {
-      Display::clear();
+      LCD::clear();
       const uint8_t seconds = static_cast<uint8_t>(RTC::getSeconds());
       timeSetBlinkState = SecondDots::isOn(seconds);
       uint8_t hours = 0;

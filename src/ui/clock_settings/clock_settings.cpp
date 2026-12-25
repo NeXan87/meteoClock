@@ -5,8 +5,7 @@
 
 #include "config.h"
 #include "display/backlight/backlight.h"
-#include "display/custom_chars/custom_chars.h"
-#include "display/display/display.h"
+#include "display/rus_chars/rus_chars.h"
 #include "drivers/bme280/bme280.h"
 #include "drivers/lcd/lcd.h"
 #include "logic/led_controller/led_controller.h"
@@ -220,7 +219,7 @@ static void drawMenu(UI::Mode mode) {
   const bool isScreenChanged = s_previousMode != mode || s_previousItem != currentItem ||
                                (isGraphItem && s_isPreviousGraphVisible != isGraphVisible);
   if (isScreenChanged) {
-    Display::clear();
+    LCD::clear();
     s_previousItem = currentItem;
     s_previousMode = mode;
     s_isPreviousGraphVisible = isGraphVisible;

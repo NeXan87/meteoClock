@@ -9,7 +9,7 @@ namespace ClockDisplay {
 /// @param minutes Минуты.
 /// @param mode Режим крупного отображения главного экрана.
 /// @param isBigDigits true, если на дисплее включены крупные цифры.
-void drawClock(int hours, int minutes, UI::MainDisplayMode mode, bool isBigDigits);
+void draw(int hours, int minutes, UI::MainDisplayMode mode, bool isBigDigits);
 
 /// Сбрасывает кэш отображения для полной перерисовки после очистки дисплея.
 void resetState();

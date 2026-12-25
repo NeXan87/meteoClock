@@ -7,17 +7,6 @@
 
 namespace DisplayDigits {
 
-static const uint8_t s_row3[8] PROGMEM = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111, 0b11111};
-static const uint8_t s_row5[8] PROGMEM = {0b00000, 0b00000, 0b00000, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111};
-static const uint8_t s_row2[8] PROGMEM = {0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111};
-static const uint8_t s_ub[8] PROGMEM = {0b11111, 0b11111, 0b11111, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000};
-static const uint8_t s_umb[8] PROGMEM = {0b11111, 0b11111, 0b11111, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111};
-static const uint8_t s_lmb[8] PROGMEM = {0b11111, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111, 0b11111, 0b11111};
-static const uint8_t s_lm2[8] PROGMEM = {0b11111, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000};
-static const uint8_t s_ut[8] PROGMEM = {0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b00000, 0b00000, 0b00000};
-static const uint8_t s_ku[8] PROGMEM = {0b00000, 0b00000, 0b00000, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000};
-static const uint8_t s_kd[8] PROGMEM = {0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b00000, 0b00000, 0b00000};
-
 static void digSeg(int x, int y, const uint8_t* segments) {
   LCD::setCursor(static_cast<uint8_t>(x), static_cast<uint8_t>(y));
   for (uint8_t i = 0; i < 3; ++i) {
@@ -32,24 +21,6 @@ static void digSeg(int x, int y, const uint8_t* segments) {
   }
   if (x <= 11) {
     LCD::printF(" ");
-  }
-}
-
-void loadChars(bool isBig) {
-  if (isBig) {
-    LCD::createChar(0, s_ut);
-    LCD::createChar(1, s_row3);
-    LCD::createChar(2, s_ub);
-    LCD::createChar(3, s_row5);
-    LCD::createChar(4, s_ku);
-    LCD::createChar(5, s_kd);
-  } else {
-    LCD::createChar(0, s_row2);
-    LCD::createChar(1, s_ub);
-    LCD::createChar(2, s_row3);
-    LCD::createChar(3, s_umb);
-    LCD::createChar(4, s_lmb);
-    LCD::createChar(5, s_lm2);
   }
 }
 

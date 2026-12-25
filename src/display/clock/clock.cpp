@@ -16,7 +16,7 @@ void resetState() {
   s_isInitialized = false;
 }
 
-void drawClock(int hours, int minutes, UI::MainDisplayMode mode, bool isBigDigits) {
+void draw(int hours, int minutes, UI::MainDisplayMode mode, bool isBigDigits) {
   const bool isMainTimeMode = mode == UI::MainDisplayMode::Time;
   const bool isModeChanged =
       !s_isInitialized || s_previousMode != static_cast<uint8_t>(mode) || s_isPreviousBigDigits != isBigDigits;
