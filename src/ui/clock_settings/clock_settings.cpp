@@ -7,13 +7,13 @@
 #include "display/backlight/backlight.h"
 #include "display/rus_chars/rus_chars.h"
 #include "drivers/bme280/bme280.h"
+#include "drivers/button/button_action.h"
 #include "drivers/lcd/lcd.h"
 #include "drivers/mhz19/mhz19.h"
+#include "drivers/photo_resist/photo_resist.h"
 #include "logic/led_controller/led_controller.h"
 #include "logic/rain_forecast/rain_forecast.h"
 #include "ui/time_set/time_set.h"
-#include "drivers/button/button_action.h"
-#include "drivers/photo_resist/photo_resist.h"
 
 namespace ClockSettings {
 
@@ -190,6 +190,11 @@ static void drawGraphVisibility() {
     LCD::printF("TEM");
     LCD::write(RUS::P);
     LCD::printF(".");
+  } else if (graphItem == UI::MenuMode::GraphRainDay) {
+    LCD::printF("OCA");
+    LCD::write(RUS::D);
+    LCD::printF("K");
+    LCD::write(RUS::I);
   } else {
     LCD::write(RUS::D);
     LCD::printF("AB");
@@ -197,7 +202,9 @@ static void drawGraphVisibility() {
     LCD::printF(".");
   }
   LCD::printF(" ");
-  if ((s_graphVisibilityIndex & 1U) == 0U) {
+  const bool isHourVisibilityItem =
+      s_graphVisibilityIndex < static_cast<uint8_t>(UI::MenuMode::GraphRainDay) && (s_graphVisibilityIndex & 1U) == 0U;
+  if (isHourVisibilityItem) {
     LCD::write(RUS::CH);
     LCD::printF("AC");
   } else {
@@ -225,7 +232,7 @@ static void drawGraphVisibility() {
 
 static void drawMenu(UI::Mode mode) {
   const uint8_t currentItem = currentScreenItem(mode);
-  const bool isGraphMenuItem = s_menuItem >= UI::MenuMode::GraphCO2Hour && s_menuItem <= UI::MenuMode::GraphPressDay;
+  const bool isGraphMenuItem = s_menuItem >= UI::MenuMode::GraphCO2Hour && s_menuItem <= UI::MenuMode::GraphRainDay;
   const bool isGraphEditor = mode == UI::Mode::GraphVisibility;
   uint8_t graphIndex = 0;
   if (isGraphEditor) {
@@ -321,7 +328,8 @@ static void drawMenu(UI::Mode mode) {
       const bool isHumGraph = graphItem >= UI::MenuMode::GraphHumHour && graphItem <= UI::MenuMode::GraphHumDay;
       const bool isTempGraph = graphItem >= UI::MenuMode::GraphTempHour && graphItem <= UI::MenuMode::GraphTempDay;
       const bool isPressGraph = graphItem >= UI::MenuMode::GraphPressHour && graphItem <= UI::MenuMode::GraphPressDay;
-      const bool isHourGraph = (graphIndex & 1U) == 0U;
+      const bool isRainGraph = graphItem == UI::MenuMode::GraphRainDay;
+      const bool isHourGraph = !isRainGraph && (graphIndex & 1U) == 0U;
 
       LCD::setCursor(10, 0);
       LCD::write(RUS::G);
@@ -346,6 +354,13 @@ static void drawMenu(UI::Mode mode) {
       }
       if (isPressGraph) {
         LCD::printF("p,mmPT ");
+      }
+      if (isRainGraph) {
+        LCD::printF("OCA");
+        LCD::write(RUS::D);
+        LCD::printF("K");
+        LCD::write(RUS::I);
+        LCD::printF(",%");
       }
 
       if (isHourGraph) {
@@ -480,8 +495,8 @@ void initClockSettings() {
   const uint16_t brightThreshold = static_cast<uint16_t>(EEPROM.read(EEPROM_PHOTO_RESIST_THRESHOLD_ADDR) |
                                                          (EEPROM.read(EEPROM_PHOTO_RESIST_THRESHOLD_ADDR + 1) << 8));
   const bool isStoredThresholdValid = EEPROM.read(EEPROM_PHOTO_RESIST_THRESHOLD_MAGIC_ADDR) == EEPROM_MAGIC_VALUE &&
-                                       brightThreshold >= PHOTO_RESIST_THRESHOLD_MIN &&
-                                       brightThreshold <= PHOTO_RESIST_THRESHOLD_MAX;
+                                      brightThreshold >= PHOTO_RESIST_THRESHOLD_MIN &&
+                                      brightThreshold <= PHOTO_RESIST_THRESHOLD_MAX;
   PhotoResist::setThreshold(isStoredThresholdValid ? brightThreshold : PHOTO_RESIST_THRESHOLD);
   s_brightThresholdDraft = PhotoResist::getThreshold();
   s_mainDisplayMode = static_cast<UI::MainDisplayMode>(EEPROM.read(EEPROM_MAIN_DISPLAY_ADDR));
@@ -682,11 +697,9 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
 
     if (mode == UI::Mode::Altitude) {
       if (isForward) {
-        s_altitudeDraft =
-            s_altitudeDraft >= ALTITUDE_MAX ? ALTITUDE_MIN : s_altitudeDraft + ALTITUDE_STEP;
+        s_altitudeDraft = s_altitudeDraft >= ALTITUDE_MAX ? ALTITUDE_MIN : s_altitudeDraft + ALTITUDE_STEP;
       } else {
-        s_altitudeDraft =
-            s_altitudeDraft <= ALTITUDE_MIN ? ALTITUDE_MAX : s_altitudeDraft - ALTITUDE_STEP;
+        s_altitudeDraft = s_altitudeDraft <= ALTITUDE_MIN ? ALTITUDE_MAX : s_altitudeDraft - ALTITUDE_STEP;
       }
       return true;
     }
@@ -714,7 +727,7 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
   }
 
   if (event == Button::Event::DOUBLE) {
-    if (mode > UI::Mode::Clock && mode <= UI::Mode::GraphPressDay) {
+    if (mode > UI::Mode::Clock && mode <= UI::Mode::GraphRainDay) {
       toggleGraphScale(static_cast<uint8_t>(mode) - static_cast<uint8_t>(UI::Mode::GraphCO2Hour));
       return true;
     }
@@ -733,8 +746,9 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       // Пока CO2 недоступен (прогрев или датчика нет), режим CO2 пропускаем, чтобы клик не «терялся».
       while (isCo2Unavailable && nextDisplayMode == UI::MainDisplayMode::CO2) {
         const bool isNextLastSensorMode = nextDisplayMode >= UI::MainDisplayMode::Humidity;
-        nextDisplayMode = isNextLastSensorMode ? UI::MainDisplayMode::Time
-                                               : static_cast<UI::MainDisplayMode>(static_cast<uint8_t>(nextDisplayMode) + 1U);
+        nextDisplayMode = isNextLastSensorMode
+                              ? UI::MainDisplayMode::Time
+                              : static_cast<UI::MainDisplayMode>(static_cast<uint8_t>(nextDisplayMode) + 1U);
       }
       setMainDisplayMode(nextDisplayMode);
       return true;
@@ -765,7 +779,7 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
     break;
   case UI::Mode::Menu: {
     const bool isLeaveItem = s_menuItem == UI::MenuMode::Exit || s_menuItem == UI::MenuMode::Save;
-    const bool isGraphItem = s_menuItem >= UI::MenuMode::GraphCO2Hour && s_menuItem <= UI::MenuMode::GraphPressDay;
+    const bool isGraphItem = s_menuItem >= UI::MenuMode::GraphCO2Hour && s_menuItem <= UI::MenuMode::GraphRainDay;
     if (s_menuItem == UI::MenuMode::TimeDate) {
       TimeSet::startTimeSet();
       mode = UI::Mode::TimeSet;

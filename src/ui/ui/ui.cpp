@@ -92,7 +92,7 @@ void update() {
   if (event == Button::Event::SINGLE && mode < Mode::LED_Mode) {
     while (true) {
       mode = static_cast<Mode>(static_cast<uint8_t>(mode) + 1U);
-      if (mode > Mode::GraphPressDay) {
+      if (mode > Mode::GraphRainDay) {
         mode = Mode::Clock;
       }
 #if (CO2_SENSOR == 0)
@@ -130,7 +130,7 @@ void update() {
       TimeSet::getValues(hours, minutes, date, field);
       const TimeSetDisplay::Field displayField = getTimeSetDisplayField(field);
       TimeSetDisplay::draw(hours, minutes, date, displayField, timeSetBlinkState);
-    } else if (mode <= Mode::GraphPressDay) {
+    } else if (mode <= Mode::GraphRainDay) {
       PlotDisplay::redrawPlotDisplay(mode, ClockSettings::getMaxOnData());
     } else {
       ClockSettings::draw(mode);

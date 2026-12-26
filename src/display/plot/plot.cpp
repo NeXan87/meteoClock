@@ -179,6 +179,10 @@ void redrawPlotDisplay(UI::Mode mode, uint16_t maxOnData) {
     plotData = PlotData::getPlotData(PlotData::PlotSeries::PRESS_DAY);
     drawPlot(PRESS_MIN, PRESS_MAX, plotData, "p ", "da", scaleIndex, maxOnData);
     break;
+  case UI::Mode::GraphRainDay:
+    plotData = PlotData::getPlotData(PlotData::PlotSeries::RAIN_DAY);
+    drawPlot(RAIN_MIN, RAIN_MAX, plotData, "r%", "da", scaleIndex, maxOnData);
+    break;
   default:
     break;
   }
