@@ -60,10 +60,11 @@ void drawCo2(int co2, bool isWarmup, uint8_t warmupPosition, bool isBigDigits) {
     DisplayDigits::draw(DisplayDigits::DIGIT_EMPTY, 4, 0, isBigDigits);
     DisplayDigits::draw(DisplayDigits::DIGIT_EMPTY, 8, 0, isBigDigits);
     DisplayDigits::draw(DisplayDigits::DIGIT_EMPTY, 12, 0, isBigDigits);
-    // Анимация «прижата» к правому краю области разрядов — там, где заканчиваются цифры значения.
-    LCD::setCursor(static_cast<uint8_t>(LCD_PLOT_COLUMN - CO2_WARMUP_DIGITS), 0);
-    printCo2WarmupAnimation(warmupPosition);
+    // Анимация «прижата» к правому краю экрана — там, где заканчиваются разряды значения.
+    // Очищаем правую область (место «ppm»), затем рисуем анимацию у правого края.
     DisplayTextUtils::clearRowRange(LCD_PLOT_COLUMN, LCD_COLS - 1, 0);
+    LCD::setCursor(static_cast<uint8_t>(LCD_COLS - CO2_WARMUP_DIGITS), 0);
+    printCo2WarmupAnimation(warmupPosition);
   } else {
     DisplayDigits::draw(co2 / 1000 == 0 ? 10 : co2 / 1000, 0, 0, isBigDigits);
     DisplayDigits::draw((co2 % 1000) / 100, 4, 0, isBigDigits);

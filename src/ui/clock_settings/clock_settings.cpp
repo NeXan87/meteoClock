@@ -8,6 +8,7 @@
 #include "display/rus_chars/rus_chars.h"
 #include "drivers/bme280/bme280.h"
 #include "drivers/lcd/lcd.h"
+#include "drivers/mhz19/mhz19.h"
 #include "logic/led_controller/led_controller.h"
 #include "ui/time_set/time_set.h"
 #include "utils/button_action/button_action.h"
@@ -663,7 +664,24 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       return true;
     }
     if (mode == UI::Mode::Clock) {
-      toggleBigDigits();
+      const UI::MainDisplayMode currentDisplayMode = getMainDisplayMode();
+      const bool isLastSensorMode = currentDisplayMode >= UI::MainDisplayMode::Humidity;
+      UI::MainDisplayMode nextDisplayMode =
+          isLastSensorMode ? UI::MainDisplayMode::Time
+                           : static_cast<UI::MainDisplayMode>(static_cast<uint8_t>(currentDisplayMode) + 1U);
+#if (CO2_SENSOR == 1)
+      const int co2Value = MHZ19::getCO2();
+#else
+      const int co2Value = -1;
+#endif
+      const bool isCo2Unavailable = co2Value < 0;
+      // Пока CO2 недоступен (прогрев или датчика нет), режим CO2 пропускаем, чтобы клик не «терялся».
+      while (isCo2Unavailable && nextDisplayMode == UI::MainDisplayMode::CO2) {
+        const bool isNextLastSensorMode = nextDisplayMode >= UI::MainDisplayMode::Humidity;
+        nextDisplayMode = isNextLastSensorMode ? UI::MainDisplayMode::Time
+                                               : static_cast<UI::MainDisplayMode>(static_cast<uint8_t>(nextDisplayMode) + 1U);
+      }
+      setMainDisplayMode(nextDisplayMode);
       return true;
     }
     return false;

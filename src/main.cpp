@@ -72,10 +72,18 @@ void loop() {
 #else
     const int co2 = 0;
 #endif
+    UI::MainDisplayMode displayMode = ClockSettings::getMainDisplayMode();
+#if (CO2_SENSOR == 1)
+    const bool isCo2Warming = co2 < 0;
+    // Пока датчик CO2 прогревается, полноэкранный режим CO2 не показываем — вместо него часы.
+    if (isCo2Warming && displayMode == UI::MainDisplayMode::CO2) {
+      displayMode = UI::MainDisplayMode::Time;
+    }
+#endif
     const float temperature = BME280::getTemp();
     const uint8_t seconds = static_cast<uint8_t>(RTC::getSeconds());
     MainDisplay::draw(temperature, static_cast<int>(BME280::getHumidity()), static_cast<int>(BME280::getPres()), co2,
-                      RainForecast::getRainForecast(), RTC::getHours(), RTC::getMinutes(),
-                      ClockSettings::getMainDisplayMode(), ClockSettings::isBigDigitsEnabled(), seconds);
+                      RainForecast::getRainForecast(), RTC::getHours(), RTC::getMinutes(), displayMode,
+                      ClockSettings::isBigDigitsEnabled(), seconds);
   }
 }
