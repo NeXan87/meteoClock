@@ -4,7 +4,7 @@
 
 #include "config.h"
 #include "drivers/rtc/rtc.h"
-#include "utils/button_action/button_action.h"
+#include "drivers/button/button_action.h"
 
 namespace TimeSet {
 

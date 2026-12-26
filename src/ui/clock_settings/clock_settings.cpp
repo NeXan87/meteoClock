@@ -11,7 +11,7 @@
 #include "drivers/mhz19/mhz19.h"
 #include "logic/led_controller/led_controller.h"
 #include "ui/time_set/time_set.h"
-#include "utils/button_action/button_action.h"
+#include "drivers/button/button_action.h"
 #include "drivers/photo_resist/photo_resist.h"
 
 namespace ClockSettings {
