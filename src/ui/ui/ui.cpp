@@ -7,11 +7,11 @@
 #include "drivers/button/button.h"
 #include "drivers/lcd/lcd.h"
 
-#include "drivers/rtc/rtc.h"
-#include "ui/clock_settings/clock_settings.h"
 #include "display/main_display/main_display.h"
 #include "display/plot/plot.h"
 #include "display/second_dots/second_dots.h"
+#include "drivers/rtc/rtc.h"
+#include "ui/clock_settings/clock_settings.h"
 #include "ui/time_set/time_set.h"
 
 namespace UI {
@@ -43,7 +43,7 @@ void init() {
   ClockSettings::initClockSettings();
 }
 
-void tick() {
+void update() {
   const Button::Event event = Button::getEvent();
 
   if (mode == Mode::TimeSet) {

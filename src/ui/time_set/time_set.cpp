@@ -147,7 +147,7 @@ void handleTimeSetEvent(Button::Event event) {
   }
 }
 
-void updateTimeSet() {
+void update() {
   if (s_isActive && millis() - s_lastEventMs >= TIME_SET_TIMEOUT_MS) {
     s_isActive = false;
   }

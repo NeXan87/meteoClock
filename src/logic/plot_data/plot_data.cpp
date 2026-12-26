@@ -30,7 +30,7 @@ static bool isPlotTimerElapsed(unsigned long& timer, unsigned long intervalMs) {
   return false;
 }
 
-void initPlotData() {
+void init() {
   s_hourPlotTimer = 0;
   s_dayPlotTimer = 0;
 
@@ -44,7 +44,7 @@ void initPlotData() {
   memset(s_co2Day, 0, sizeof(s_co2Day));
 }
 
-void updatePlotData() {
+void update() {
   if (isPlotTimerElapsed(s_hourPlotTimer, PLOT_HOUR_INTERVAL_MS)) {
     for (byte i = 0; i < PLOT_SAMPLES - 1; i++) {
       s_tempHour[i] = s_tempHour[i + 1];
@@ -53,9 +53,12 @@ void updatePlotData() {
       s_co2Hour[i] = s_co2Hour[i + 1];
     }
 
-    s_tempHour[PLOT_SAMPLES - 1] = static_cast<int8_t>(BME280::getTemp());
-    s_humHour[PLOT_SAMPLES - 1] = static_cast<uint8_t>(BME280::getHumidity());
-    s_pressHour[PLOT_SAMPLES - 1] = static_cast<int16_t>(BME280::getPres());
+    // Датчик BME280 не отвечает: значения не пишутся, в графиках остаются предыдущие.
+    if (BME280::isReady()) {
+      s_tempHour[PLOT_SAMPLES - 1] = static_cast<int8_t>(BME280::getTemp() / 10);
+      s_humHour[PLOT_SAMPLES - 1] = BME280::getHumidity();
+      s_pressHour[PLOT_SAMPLES - 1] = BME280::getPresMmHg();
+    }
 #if (CO2_SENSOR == 1)
     s_co2Hour[PLOT_SAMPLES - 1] = static_cast<int16_t>(MHZ19::getCO2());
 #else

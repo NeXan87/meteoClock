@@ -73,7 +73,7 @@ src/
 
 Единый набор правил для всего проекта, стиль Arduino:
 
-- **Функции и методы** — camelCase: `updateTimeSet()`, `timeSetIsActive()`.
+- **Функции и методы** — camelCase: `update()`, `timeSetIsActive()`.
 - **Константы и макросы** — SCREAMING_SNAKE_CASE: `TIME_SET_TIMEOUT_MS`, `TIME_SET_IDLE_SEC`.
 - **Типы, классы, enum'ы** — PascalCase: `TimeSetState`, `Field`.
 - **Файлы и папки** — snake_case: `time_set.h`, `ui/time_set/`.
@@ -81,7 +81,7 @@ src/
 - **static-состояние модуля** в `.cpp` — префикс `s_` + camelCase: `s_state`, `s_lastEventMs`; `static`-объекты библиотек — camelCase без префикса: `buttons`.
 - **Булевы переменные и параметры типа `bool`** начинаются с `is`: `isActive`, `isReady`; для `static`-переменных состояния используется префикс `s_is`: `s_isInit`. Правило относится к переменным и параметрам, не к именам функций.
 - Смешение стилей внутри проекта запрещено. Имя файла (snake_case) и имя API (camelCase) намеренно различаются — это норма; не «уравнивать» их.
-- Префикс функций и констант — имя модуля: файл `time_set.cpp` → `updateTimeSet()`, `TIME_SET_TIMEOUT_MS`.
+- Префикс функций и констант — имя модуля: файл `time_set.cpp` → `update()`, `TIME_SET_TIMEOUT_MS`.
 
 ### Структура кода
 
@@ -148,16 +148,16 @@ src/
 
 ### Нотация имён проекта
 
-| Сущность | Регистр | Пример |
-| -------- | ------- | ------ |
-| Функции, методы | camelCase | `updateTimeSet()` |
-| Типы: классы, структуры, enum | CamelCase | `TimeSetState` |
-| Значения enum | UPPER_CASE | `TimeSetState::IDLE` |
-| `constexpr`-константы | UPPER_CASE | `ALARM_MAGIC` |
-| Локальные переменные, параметры | camelCase | `maxDay`, `pin` |
-| `static`-состояние в `.cpp` | `s_` + camelCase | `s_state`, `s_lastEventMs` |
-| `static`-объекты библиотек | camelCase без префикса | `buttons` |
-| Макросы | константы UPPER_CASE, отладочные camelCase | `TIME_SET_TIMEOUT_MS`, `debugPrint` |
+| Сущность                        | Регистр                                    | Пример                              |
+| ------------------------------- | ------------------------------------------ | ----------------------------------- |
+| Функции, методы                 | camelCase                                  | `update()`                          |
+| Типы: классы, структуры, enum   | CamelCase                                  | `TimeSetState`                      |
+| Значения enum                   | UPPER_CASE                                 | `TimeSetState::IDLE`                |
+| `constexpr`-константы           | UPPER_CASE                                 | `ALARM_MAGIC`                       |
+| Локальные переменные, параметры | camelCase                                  | `maxDay`, `pin`                     |
+| `static`-состояние в `.cpp`     | `s_` + camelCase                           | `s_state`, `s_lastEventMs`          |
+| `static`-объекты библиотек      | camelCase без префикса                     | `buttons`                           |
+| Макросы                         | константы UPPER_CASE, отладочные camelCase | `TIME_SET_TIMEOUT_MS`, `debugPrint` |
 
 Включённые группы проверок: `bugprone-*`, `performance-*`, `portability-*`, `modernize-*`, `readability-*`, `cppcoreguidelines-*`. Часть правил отключена под специфику embedded (глобальные переменные, `#define`-константы, C-массивы, `<stdint.h>` и др.) — полный список и обоснование в самом `.clang-tidy`.
 
@@ -273,7 +273,7 @@ enum class TimeSetState : uint8_t {
 };
 
 void initTimeSet();
-void updateTimeSet();
+void update();
 bool isTimeSetActive();          ///< true, пока идёт редактирование (для ротации дисплея)
 TimeSetState timeSetGetState();  ///< текущее состояние (для отрисовки мигания)
 ```

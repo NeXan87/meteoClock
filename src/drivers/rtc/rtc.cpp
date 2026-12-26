@@ -9,6 +9,7 @@ namespace RTC {
 
 static RTC_DS3231 rtc;
 static DateTime now;
+static unsigned long s_lastTickMs = 0;
 static uint8_t hrs = 0;
 static uint8_t mins = 0;
 static uint8_t secs = 0;
@@ -25,11 +26,17 @@ void init() {
   secs = now.second();
 }
 
-void tick() {
+void update() {
+  const unsigned long tickMs = millis();
+  if (tickMs - s_lastTickMs < CLOCK_TICK_INTERVAL_MS) {
+    return;
+  }
+  s_lastTickMs = tickMs;
+
   now = rtc.now();
-  secs = now.second();
-  mins = now.minute();
   hrs = now.hour();
+  mins = now.minute();
+  secs = now.second();
   if (hrs > 23) {
     hrs = 0;
   }

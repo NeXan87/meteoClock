@@ -18,7 +18,7 @@ static unsigned long s_rawStateTimer = 0;
 static unsigned long s_pressTimer = 0;
 static unsigned long s_clickTimer = 0;
 
-void tick() {
+void update() {
   if (!s_initialized) {
     pinMode(BTN_PIN, INPUT);
     s_idleLevel = digitalRead(BTN_PIN) == HIGH;

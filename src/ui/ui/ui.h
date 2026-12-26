@@ -1,8 +1,6 @@
 #pragma once
 #include <Arduino.h>
 
-#include "config.h"
-
 namespace UI {
 
 /**
@@ -30,7 +28,7 @@ enum class Mode : uint8_t {
 };
 
 void init();
-void tick();  // надо вызывать каждую итерацию цикла, обрабатывает нажатия
+void update();  // надо вызывать каждую итерацию цикла, обрабатывает нажатия
 
 // доступ к текущему режиму
 uint8_t currentMode();

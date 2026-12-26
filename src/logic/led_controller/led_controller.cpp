@@ -5,8 +5,8 @@
 #include "config.h"
 #include "drivers/bme280/bme280.h"
 #include "drivers/led/led.h"
-#include "drivers/photo_resist/photo_resist.h"
 #include "drivers/mhz19/mhz19.h"
+#include "drivers/photo_resist/photo_resist.h"
 #include "logic/rain_forecast/rain_forecast.h"
 
 namespace LEDController {
@@ -72,8 +72,8 @@ static void updateBrightness() {
   }
 }
 
-static void setRangeColor(uint8_t& r, uint8_t& g, uint8_t& b, float value, float criticalThreshold, float normalMin,
-                          float normalMax, CriticalDirection direction, NormalRange normalRange) {
+static void setRangeColor(uint8_t& r, uint8_t& g, uint8_t& b, int16_t value, int16_t criticalThreshold,
+                          int16_t normalMin, int16_t normalMax, CriticalDirection direction, NormalRange normalRange) {
   const bool isCritical = (direction == CriticalDirection::Below && value <= criticalThreshold) ||
                           (direction == CriticalDirection::Above && value >= criticalThreshold);
   const bool isNormal =
@@ -87,6 +87,15 @@ static void setRangeColor(uint8_t& r, uint8_t& g, uint8_t& b, float value, float
   } else {
     setLedColor(r, g, b, LedColor::Blue, AlertStatus::Warning);
   }
+}
+
+// Датчик BME280 не отвечает — светодиод полностью гасится, без цвета и мигания.
+static void setLedOffColor(uint8_t& r, uint8_t& g, uint8_t& b) {
+  r = 0;
+  g = 0;
+  b = 0;
+  s_isBlinking = false;
+  s_alertStatus = AlertStatus::Normal;
 }
 
 /**
@@ -111,7 +120,12 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
   case LEDBindMode::CO2: {
 #if (CO2_SENSOR == 1)
     const int value = MHZ19::getCO2();
-    setRangeColor(r, g, b, static_cast<float>(value), MAX_CO2, NORM_CO2, MAX_CO2, CriticalDirection::Above,
+    if (value < 0) {
+      // Датчик CO2 ещё прогревается — светодиод выключен.
+      setLedOffColor(r, g, b);
+      break;
+    }
+    setRangeColor(r, g, b, static_cast<int16_t>(value), MAX_CO2, NORM_CO2, MAX_CO2, CriticalDirection::Above,
                   NormalRange::Below);
     isBlinkThreshold = value >= BLINK_LED_CO2;
 #else
@@ -120,14 +134,23 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
     break;
   }
   case LEDBindMode::Humidity: {
-    const float value = BME280::getHumidity();
+    if (!BME280::isReady()) {
+      setLedOffColor(r, g, b);
+      break;
+    }
+    const int16_t value = BME280::getHumidity();
     isBlinkThreshold = value <= BLINK_LED_HUM;
     setRangeColor(r, g, b, value, MIN_HUM, NORM_HUM, MAX_HUM, CriticalDirection::Below,
                   NormalRange::LowerExclusiveUpperInclusive);
     break;
   }
   case LEDBindMode::Temperature: {
-    const float value = BME280::getTemp();
+    if (!BME280::isReady()) {
+      setLedOffColor(r, g, b);
+      break;
+    }
+    // Десятые доли °C приводим к целым градусам — пороги в config.h заданы целыми.
+    const int16_t value = static_cast<int16_t>(BME280::getTemp() / 10);
     isBlinkThreshold = value >= BLINK_LED_TEMP;
     setRangeColor(r, g, b, value, MAX_TEMP, MIN_TEMP, NORM_TEMP, CriticalDirection::Above,
                   NormalRange::LowerInclusiveUpperExclusive);
@@ -135,7 +158,7 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
   }
   case LEDBindMode::Rain: {
     const int value = RainForecast::getRainForecast();
-    setRangeColor(r, g, b, static_cast<float>(value), MIN_RAIN, NORM_RAIN, MAX_RAIN, CriticalDirection::Below,
+    setRangeColor(r, g, b, static_cast<int16_t>(value), MIN_RAIN, NORM_RAIN, MAX_RAIN, CriticalDirection::Below,
                   NormalRange::LowerExclusiveUpperInclusive);
     break;
   }
@@ -170,7 +193,8 @@ void update() {
   uint8_t b = 0;
   calculateColor(r, g, b);
 
-  if (s_isBlinking || s_alertStatus == AlertStatus::Blinking) {
+  const bool isLedOffForBlink = s_isBlinking || s_alertStatus == AlertStatus::Blinking;
+  if (isLedOffForBlink) {
     LED::setRawColor(0, 0, 0);
   } else {
     LED::setRawColor(r, g, b);

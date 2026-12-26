@@ -8,14 +8,18 @@ namespace ValueScreens {
 /// @return Позиция пробела для текущего момента времени.
 uint8_t co2WarmupPosition();
 
-/// Печатает анимацию прогрева CO2: дефисы во всех разрядах, кроме позиции пробела.
-/// @param spacePosition Позиция пробела в разрядах анимации.
-void printCo2WarmupAnimation(uint8_t spacePosition);
+/// Печатает прочерки в разрядах значения: статично в заданных колонках
+/// или анимацией «бегущего пробела» по 4 разрядам подряд.
+/// @param columns Колонки разрядов (по возрастанию; используются при статичной печати).
+/// @param columnCount Число разрядов.
+/// @param isAnimated true — анимация «бегущего пробела» (прогрев CO2).
+/// @param spacePosition Позиция пробела анимации (используется только при isAnimated).
+void printDashes(const uint8_t* columns, uint8_t columnCount, bool isAnimated, uint8_t spacePosition);
 
 /// Рисует температуру крупными или обычными цифрами на весь экран.
-/// @param temperature Температура.
+/// @param deciTemperature Температура, в десятых долях °C.
 /// @param isBigDigits true, если включены крупные цифры.
-void drawTemperature(float temperature, bool isBigDigits);
+void drawTemperature(int16_t deciTemperature, bool isBigDigits);
 
 /// Рисует влажность крупными или обычными цифрами на весь экран.
 /// @param humidity Влажность.

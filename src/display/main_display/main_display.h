@@ -23,7 +23,7 @@ enum class MainDisplayMode : uint8_t {
 namespace MainDisplay {
 
 /// Обновляет главный экран переданными показаниями датчиков и часов.
-/// @param temperature Температура.
+/// @param temperature Температура, в десятых долях °C.
 /// @param humidity Влажность.
 /// @param pressure Давление.
 /// @param co2 Концентрация CO2, -1 пока датчик CO2 прогревается.
@@ -33,8 +33,12 @@ namespace MainDisplay {
 /// @param mode Режим главного экрана.
 /// @param isBigDigits true, если включены крупные цифры.
 /// @param seconds Секунда текущего времени RTC.
-void draw(float temperature, int humidity, int pressure, int co2, int rain, int hours, int minutes,
+void draw(int16_t temperature, int humidity, int pressure, int co2, int rain, int hours, int minutes,
           UI::MainDisplayMode mode, bool isBigDigits, uint8_t seconds);
+
+/// Обновляет главный экран: собирает показания датчиков и часов и перерисовывает его.
+/// Вызывать из loop() каждый цикл ПОСЛЕ update-ов модулей-источников данных.
+void update();
 
 /// Сбрасывает кэш главного экрана для полной перерисовки.
 void resetState();

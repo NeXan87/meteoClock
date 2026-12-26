@@ -23,7 +23,7 @@ void startTimeSet();
 void handleTimeSetEvent(Button::Event event);
 
 /// Проверяет бездействие и завершает редактор без сохранения по таймауту.
-void updateTimeSet();
+void update();
 
 /// Возвращает true, пока редактор времени и даты активен.
 bool isTimeSetActive();

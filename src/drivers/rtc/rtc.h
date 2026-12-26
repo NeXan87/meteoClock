@@ -11,7 +11,10 @@ struct CalendarDate {
 };
 
 void init();
-void tick();
+
+/// Синхронизирует время с RTC, но не чаще CLOCK_TICK_INTERVAL_MS.
+/// Вызывать из loop() каждый цикл.
+void update();
 
 int getHours();
 int getMinutes();

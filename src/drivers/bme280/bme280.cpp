@@ -32,12 +32,24 @@ struct Calibration {
 
 Calibration s_calibration = {};
 int32_t s_tFine = 0;
-float s_temp = 0.0F;
+int16_t s_tempDeci = 0;  // температура, в десятых долях °C
 int8_t s_tempOffset = TEMP_OFFSET_DEFAULT;
-float s_hum = 0.0F;
-float s_pres = 0.0F;
+uint8_t s_hum = 0;   // влажность, %
+int32_t s_pres = 0;  // давление, Па
 unsigned long s_measurementCount = 0;
-bool s_isInit = false;
+
+// Этапы не-блокирующей инициализации: внутри init()/update() нет delay().
+enum class InitStage : uint8_t {
+  WaitAfterReset,  // записан программный сброс, ждём завершения копирования калибровки
+  Startup,         // конфигурация записана, ждём BME280_STARTUP_DELAY_MS до первого измерения
+  Ready,           // инициализация завершена, датчик измеряет
+  Failed           // датчик не ответил или конфигурация не удалась
+};
+
+InitStage s_initStage = InitStage::Failed;
+unsigned long s_nextActionMs = 0;
+unsigned long s_lastPollMs = 0;
+uint8_t s_readFailureCount = 0;  // подряд неудачных чтений данных во время работы
 
 uint16_t readUint16LE(const uint8_t* data) {
   return static_cast<uint16_t>(data[0]) | (static_cast<uint16_t>(data[1]) << 8);
@@ -91,8 +103,9 @@ bool writeRegister(uint8_t reg, uint8_t value) {
 bool readCalibration() {
   uint8_t tempPressureData[26];
   uint8_t humidityData[7];
-  if (!readRegisters(BME280_REG_CALIB_T_P, tempPressureData, sizeof(tempPressureData)) ||
-      !readRegisters(BME280_REG_CALIB_H2, humidityData, sizeof(humidityData))) {
+  const bool isCalibrationRead = readRegisters(BME280_REG_CALIB_T_P, tempPressureData, sizeof(tempPressureData)) &&
+                                 readRegisters(BME280_REG_CALIB_H2, humidityData, sizeof(humidityData));
+  if (!isCalibrationRead) {
     return false;
   }
 
@@ -117,7 +130,9 @@ bool readCalibration() {
   return true;
 }
 
-float compensateTemperature(int32_t adcTemp) {
+// Все функции компенсации — целочисленные формулы из datasheet BME280 (BST-BME280-DS002),
+// фиксированные коэффициенты (сдвиги, 128, 256, 1024 и т. п.) — часть алгоритма, не параметры.
+int32_t compensateTemperature(int32_t adcTemp) {
   int32_t var1 = (((adcTemp >> 3) - (static_cast<int32_t>(s_calibration.digT1) << 1)) *
                   static_cast<int32_t>(s_calibration.digT2)) >>
                  11;
@@ -128,11 +143,10 @@ float compensateTemperature(int32_t adcTemp) {
                  14;
 
   s_tFine = var1 + var2;
-  int32_t temperature = ((s_tFine * 5) + 128) >> 8;
-  return static_cast<float>(temperature) / 100.0F;
+  return ((s_tFine * 5) + 128) >> 8;  // температура, в сотых долях °C
 }
 
-float compensatePressure(int32_t adcPressure) {
+int32_t compensatePressure(int32_t adcPressure) {
   int64_t var1 = static_cast<int64_t>(s_tFine) - 128000;
   int64_t var2 = var1 * var1 * static_cast<int64_t>(s_calibration.digP6);
   var2 += ((var1 * static_cast<int64_t>(s_calibration.digP5)) << 17);
@@ -143,7 +157,7 @@ float compensatePressure(int32_t adcPressure) {
   var1 = (((static_cast<int64_t>(1) << 47) + var1) * static_cast<int64_t>(s_calibration.digP1)) >> 33;
 
   if (var1 == 0) {
-    return 0.0F;
+    return 0;
   }
 
   int64_t pressure = 1048576 - adcPressure;
@@ -151,10 +165,10 @@ float compensatePressure(int32_t adcPressure) {
   var1 = (static_cast<int64_t>(s_calibration.digP9) * (pressure >> 13) * (pressure >> 13)) >> 25;
   var2 = (static_cast<int64_t>(s_calibration.digP8) * pressure) >> 19;
   pressure = ((pressure + var1 + var2) >> 8) + (static_cast<int64_t>(s_calibration.digP7) << 4);
-  return static_cast<float>(pressure) / 256.0F;
+  return static_cast<int32_t>((pressure + 128) >> 8);  // давление, Па
 }
 
-float compensateHumidity(int32_t adcHumidity) {
+int32_t compensateHumidity(int32_t adcHumidity) {
   int32_t value = s_tFine - 76800;
   int32_t humidityVar1 = (((adcHumidity << 14) - (static_cast<int32_t>(s_calibration.digH4) << 20) -
                            (static_cast<int32_t>(s_calibration.digH5) * value) + 16384) >>
@@ -171,79 +185,126 @@ float compensateHumidity(int32_t adcHumidity) {
   } else if (value > 419430400) {
     value = 419430400;
   }
-  return static_cast<float>(value >> 12) / 1024.0F;
+  // Значение в 1/1024 %, округляем до целых процентов.
+  return ((value >> 12) + 512) >> 10;
 }
 
 }  // namespace
 
 void init() {
-  s_isInit = false;
+  s_initStage = InitStage::Failed;
   s_measurementCount = 0;
+  s_readFailureCount = 0;
   Wire.begin();
 
   uint8_t chipId = 0;
-  if (!readRegister(BME280_REG_CHIP_ID, chipId) || chipId != BME280_CHIP_ID ||
-      !writeRegister(BME280_REG_RESET, BME280_RESET_COMMAND)) {
+  const bool isChipPresent = readRegister(BME280_REG_CHIP_ID, chipId) && chipId == BME280_CHIP_ID;
+  const bool isResetDone = isChipPresent && writeRegister(BME280_REG_RESET, BME280_RESET_COMMAND);
+  if (!isResetDone) {
+    return;  // датчик не ответил — остаёмся в InitStage::Failed
+  }
+
+  s_initStage = InitStage::WaitAfterReset;
+  s_nextActionMs = millis() + BME280_RESET_DELAY_MS;
+}
+
+// Завершает инициализацию поэтапно, без блокирующих ожиданий.
+void advanceInit() {
+  if (millis() < s_nextActionMs) {
     return;
   }
 
-  delay(BME280_RESET_DELAY_MS);
-  uint8_t status = 0;
-  while (readRegister(BME280_REG_STATUS, status) && (status & BME280_STATUS_CALIBRATING_MASK) != 0U) {
-    delay(BME280_CALIBRATION_POLL_DELAY_MS);
+  if (s_initStage == InitStage::Startup) {
+    s_initStage = InitStage::Ready;
+    // Первое измерение считываем сразу, не дожидаясь полного интервала опроса:
+    // иначе после загрузки дисплей показывает прочерки в течение BME280_POLL_INTERVAL_MS.
+    s_lastPollMs = millis() - BME280_POLL_INTERVAL_MS;
+    return;
   }
 
-  if (!readCalibration()) {
+  uint8_t status = 0;
+  const bool isStatusRead = readRegister(BME280_REG_STATUS, status);
+  const bool isCalibrating = isStatusRead && (status & BME280_STATUS_CALIBRATING_MASK) != 0U;
+  if (isCalibrating) {
+    s_nextActionMs = millis() + BME280_CALIBRATION_POLL_DELAY_MS;
     return;
   }
 
   // Match the previous default sampling: normal mode, x16 oversampling, filter off.
-  if (!writeRegister(BME280_REG_CTRL_HUM, BME280_CTRL_HUM_VALUE) ||
-      !writeRegister(BME280_REG_CONFIG, BME280_CONFIG_VALUE) ||
-      !writeRegister(BME280_REG_CTRL_MEAS, BME280_CTRL_MEAS_VALUE)) {
+  const bool isConfigWritten = readCalibration() && writeRegister(BME280_REG_CTRL_HUM, BME280_CTRL_HUM_VALUE) &&
+                               writeRegister(BME280_REG_CONFIG, BME280_CONFIG_VALUE) &&
+                               writeRegister(BME280_REG_CTRL_MEAS, BME280_CTRL_MEAS_VALUE);
+  if (!isConfigWritten) {
+    s_initStage = InitStage::Failed;
+    // Повторная попытка — только после паузы, чтобы не нагружать шину I2C.
+    s_nextActionMs = millis() + BME280_REINIT_DELAY_MS;
     return;
   }
 
-  delay(BME280_STARTUP_DELAY_MS);
-  s_isInit = true;
-  update();
+  s_initStage = InitStage::Startup;
+  s_nextActionMs = millis() + BME280_STARTUP_DELAY_MS;
 }
 
-void update() {
-  if (!s_isInit) {
-    return;
-  }
-
+// Считывает данные и обновляет показания. При подряд неудачных чтениях
+// переводит датчик в отказ — дисплей покажет прочерки до восстановления связи.
+void readMeasurement() {
   uint8_t data[8];
   if (!readRegisters(BME280_REG_DATA, data, sizeof(data))) {
+    ++s_readFailureCount;
+    if (s_readFailureCount >= BME280_MAX_READ_FAILURES) {
+      s_initStage = InitStage::Failed;
+      s_nextActionMs = millis() + BME280_REINIT_DELAY_MS;
+    }
     return;
   }
+  s_readFailureCount = 0;
 
   int32_t adcPressure = (static_cast<int32_t>(data[0]) << 12) | (static_cast<int32_t>(data[1]) << 4) | (data[2] >> 4);
   int32_t adcTemp = (static_cast<int32_t>(data[3]) << 12) | (static_cast<int32_t>(data[4]) << 4) | (data[5] >> 4);
   int32_t adcHumidity = (static_cast<int32_t>(data[6]) << 8) | static_cast<int32_t>(data[7]);
 
-  if (adcPressure == BME280_RAW_PRESSURE_DISABLED || adcTemp == BME280_RAW_TEMPERATURE_DISABLED ||
-      adcHumidity == BME280_RAW_HUMIDITY_DISABLED) {
+  const bool isAnyChannelDisabled = adcPressure == BME280_RAW_PRESSURE_DISABLED ||
+                                    adcTemp == BME280_RAW_TEMPERATURE_DISABLED ||
+                                    adcHumidity == BME280_RAW_HUMIDITY_DISABLED;
+  if (isAnyChannelDisabled) {
     return;
   }
 
-  float temperature = compensateTemperature(adcTemp);
-  float pressure = compensatePressure(adcPressure) * BME280_PA_TO_MMHG;
-  float humidity = compensateHumidity(adcHumidity);
+  const int32_t temperature = compensateTemperature(adcTemp);
+  const int32_t pressure = compensatePressure(adcPressure);
+  const int32_t humidity = compensateHumidity(adcHumidity);
 
-  s_temp = temperature;
+  s_tempDeci = static_cast<int16_t>((temperature + 5) / 10);  // из сотых в десятые доли °C
   s_pres = pressure;
-  s_hum = humidity;
+  s_hum = static_cast<uint8_t>(humidity);
   ++s_measurementCount;
 }
 
-float getTemp() {
-  return s_temp + (static_cast<float>(s_tempOffset) / 10.0F);
+void update() {
+  if (s_initStage != InitStage::Ready) {
+    advanceInit();
+    return;
+  }
+
+  const unsigned long now = millis();
+  if (now - s_lastPollMs < BME280_POLL_INTERVAL_MS) {
+    return;
+  }
+  s_lastPollMs = now;
+  readMeasurement();
+}
+
+int16_t getTemp() {
+  return static_cast<int16_t>(s_tempDeci + s_tempOffset);
+}
+
+bool isReady() {
+  return s_initStage == InitStage::Ready && s_measurementCount != 0;
 }
 
 void setTempOffset(int8_t offset) {
-  if (offset >= TEMP_OFFSET_MIN && offset <= TEMP_OFFSET_MAX && offset % TEMP_OFFSET_STEP == 0) {
+  const bool isOffsetValid = offset >= TEMP_OFFSET_MIN && offset <= TEMP_OFFSET_MAX && offset % TEMP_OFFSET_STEP == 0;
+  if (isOffsetValid) {
     s_tempOffset = offset;
   }
 }
@@ -252,12 +313,17 @@ int8_t getTempOffset() {
   return s_tempOffset;
 }
 
-float getHumidity() {
+uint8_t getHumidity() {
   return s_hum;
 }
 
-float getPres() {
+int32_t getPres() {
   return s_pres;
+}
+
+int16_t getPresMmHg() {
+  const int32_t presMmHg = (s_pres * BME280_MMHG_PER_PA_NUM) / BME280_MMHG_PER_PA_DEN;
+  return static_cast<int16_t>(presMmHg);
 }
 
 unsigned long getMeasurementCount() {
