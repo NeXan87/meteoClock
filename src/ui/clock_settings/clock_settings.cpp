@@ -39,6 +39,11 @@ static uint8_t getBrightnessValue() {
   return isLedBrightnessItem() ? LEDController::getBrightness(isNight) : Backlight::get(isNight);
 }
 
+static uint8_t getOppositeBrightnessValue() {
+  const bool isNight = isNightBrightnessItem();
+  return isLedBrightnessItem() ? LEDController::getBrightness(!isNight) : Backlight::get(!isNight);
+}
+
 // === ОТРИСОВКА: делегирование в display/clock_settings_menu ===
 
 /// Собирает снимок состояния настроек для модуля отрисовки.
@@ -72,19 +77,31 @@ bool updateClockSettings(UI::Mode& mode) {
 }
 
 /// Обрабатывает FORWARD/BACKWARD: изменяет значение активного экрана настроек.
+/// Дневная яркость не может быть ниже ночной, ночная — выше дневной.
 static void adjustBrightness(const bool isForward) {
   const uint8_t currentBrightness = getBrightnessValue();
-  const uint8_t minimum = isLedBrightnessItem() ? LED_BRIGHT_PERCENT_MIN : LCD_BRIGHT_PERCENT_MIN;
+  const uint8_t deviceMinimum = isLedBrightnessItem() ? LED_BRIGHT_PERCENT_MIN : LCD_BRIGHT_PERCENT_MIN;
+  const uint8_t oppositeBrightness = getOppositeBrightnessValue();
+  const bool isNight = isNightBrightnessItem();
+  uint8_t lowerLimit = deviceMinimum;
+  if (!isNight && oppositeBrightness > deviceMinimum) {
+    lowerLimit = oppositeBrightness;  // дневная не ниже ночной
+  }
+  const uint8_t upperLimit = isNight ? oppositeBrightness : BRIGHT_PERCENT_MAX;
   uint8_t nextBrightness = currentBrightness;
   if (isForward) {
-    nextBrightness = currentBrightness >= BRIGHT_PERCENT_MAX
-                         ? minimum
-                         : static_cast<uint8_t>(currentBrightness + BRIGHT_PERCENT_STEP);
+    if (currentBrightness >= upperLimit) {
+      nextBrightness = lowerLimit;
+    } else {
+      nextBrightness = static_cast<uint8_t>(currentBrightness + BRIGHT_PERCENT_STEP);
+    }
   } else {
-    nextBrightness = currentBrightness <= minimum ? BRIGHT_PERCENT_MAX
-                                                  : static_cast<uint8_t>(currentBrightness - BRIGHT_PERCENT_STEP);
+    if (currentBrightness <= lowerLimit) {
+      nextBrightness = upperLimit;
+    } else {
+      nextBrightness = static_cast<uint8_t>(currentBrightness - BRIGHT_PERCENT_STEP);
+    }
   }
-  const bool isNight = isNightBrightnessItem();
   if (isLedBrightnessItem()) {
     LEDController::setBrightness(nextBrightness, isNight);
   } else {
