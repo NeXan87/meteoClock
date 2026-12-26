@@ -2,6 +2,9 @@
 
 #include <LiquidCrystal_I2C.h>
 
+#include "config.h"
+
+// lcd.h определяет макрос printF(str); снимаем его, чтобы объявить функцию LCD::printF
 #undef printF
 
 namespace LCD {
@@ -14,12 +17,12 @@ void init() {
   lcd.clear();
   pinMode(BACKLIGHT, OUTPUT);
   setBacklight(BRIGHT_PWM_MAX);
-  if (DEBUG) {
-    Serial.println("Display::init called");
-    lcd.clear();
-    lcd.setCursor(0, 0);
-    lcd.print(F("Display init"));
-  }
+#if DEBUG
+  Serial.println(F("Display::init called"));
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print(F("Display init"));
+#endif
 }
 
 void setBacklight(uint8_t pwm) {

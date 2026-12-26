@@ -15,11 +15,11 @@ void init() {
   pinMode(LED_COM, OUTPUT);
   setCommon(0);
 
-  if (DEBUG) {
-    Serial.println("LED::init called");
-    Serial.print("LED_MODE=");
-    Serial.println(LED_MODE);
-  }
+#if DEBUG
+  Serial.println(F("LED::init called"));
+  Serial.print(F("LED_MODE="));
+  Serial.println(LED_MODE);
+#endif
 }
 
 void setCommon(uint8_t level) {

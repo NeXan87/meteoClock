@@ -181,12 +181,12 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
 void update() {
   updateBrightness();
 
-  if (DEBUG) {
-    Serial.print("LED update: brightness=");
-    Serial.print(s_dayBright);
-    Serial.print(" ledOn=");
-    Serial.println(s_ledOn);
-  }
+#if DEBUG
+  Serial.print(F("LED update: brightness="));
+  Serial.print(s_dayBright);
+  Serial.print(F(" ledOn="));
+  Serial.println(s_ledOn);
+#endif
 
   uint8_t r = 0;
   uint8_t g = 0;

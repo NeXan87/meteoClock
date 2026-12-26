@@ -17,8 +17,10 @@
 #include "ui/ui/ui.h"
 
 void setup() {
+#if DEBUG
   // инициализация серийного порта для отладки
   Serial.begin(SERIAL_BAUD);
+#endif
 
 #if (CO2_SENSOR == 1)
   MHZ19::init();
