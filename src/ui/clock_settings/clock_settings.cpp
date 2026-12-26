@@ -10,6 +10,7 @@
 #include "drivers/lcd/lcd.h"
 #include "drivers/mhz19/mhz19.h"
 #include "logic/led_controller/led_controller.h"
+#include "logic/rain_forecast/rain_forecast.h"
 #include "ui/time_set/time_set.h"
 #include "drivers/button/button_action.h"
 #include "drivers/photo_resist/photo_resist.h"
@@ -20,6 +21,7 @@ static uint16_t s_maxOnData = DEFAULT_MAX_ONDATA;
 static uint16_t s_visibleData = DEFAULT_VIS_ONDATA;
 static uint16_t s_brightThresholdDraft = PHOTO_RESIST_THRESHOLD;
 static int8_t s_tempOffsetDraft = TEMP_OFFSET_DEFAULT;
+static int s_altitudeDraft = ALTITUDE_DEFAULT;
 static UI::MainDisplayMode s_mainDisplayMode = UI::MainDisplayMode::Time;
 static bool s_isBigDigitsEnabled = false;
 static UI::MenuMode s_menuItem = UI::MenuMode::LedBrightDay;                    // выбранный пункт меню
@@ -81,6 +83,20 @@ static void drawLcdBrightness() {
   LCD::printF("KPAHA");
 }
 
+static void drawAltitudeLabel(bool isWithColon) {
+  LCD::printF("B");
+  LCD::write(RUS::Y);
+  LCD::printF("COTA HA");
+  LCD::write(RUS::D);
+  LCD::printF(" ");
+  LCD::write(RUS::U);
+  LCD::printF("P. MOP");
+  LCD::write(RUS::YA);
+  if (isWithColon) {
+    LCD::printF(":");
+  }
+}
+
 static void drawLedBrightness() {
   LCD::write(RUS::YA);
   LCD::printF("PK.");
@@ -124,6 +140,8 @@ static uint8_t currentScreenItem(UI::Mode mode) {
       item = static_cast<uint8_t>(s_brightThresholdDraft);
     } else if (s_menuItem == UI::MenuMode::TemperatureOffset) {
       item = static_cast<uint8_t>(s_tempOffsetDraft);
+    } else if (s_menuItem == UI::MenuMode::Altitude) {
+      item = static_cast<uint8_t>(s_altitudeDraft / ALTITUDE_STEP);
     }
     break;
   case UI::Mode::LED_Mode:
@@ -137,6 +155,9 @@ static uint8_t currentScreenItem(UI::Mode mode) {
     break;
   case UI::Mode::TemperatureOffset:
     item = static_cast<uint8_t>(s_tempOffsetDraft);
+    break;
+  case UI::Mode::Altitude:
+    item = static_cast<uint8_t>(s_altitudeDraft / ALTITUDE_STEP);
     break;
   case UI::Mode::GraphVisibility:
     item = s_graphVisibilityIndex;
@@ -276,6 +297,9 @@ static void drawMenu(UI::Mode mode) {
       LCD::printF(" / ");
       LCD::write(RUS::D);
       LCD::printF("ATA");
+      break;
+    case UI::MenuMode::Altitude:
+      drawAltitudeLabel(false);
       break;
     case UI::MenuMode::TemperatureOffset:
       LCD::printF("KOPPEK");
@@ -420,6 +444,14 @@ static void drawMenu(UI::Mode mode) {
     LCD::write(LCD_DEGREE_CHAR);
     LCD::printF("C");
   }
+
+  if (mode == UI::Mode::Altitude) {
+    LCD::setCursor(0, 0);
+    drawAltitudeLabel(true);
+    LCD::setCursor(0, 1);
+    LCD::printInt(s_altitudeDraft);
+    LCD::printF(" M");
+  }
 }
 
 void initClockSettings() {
@@ -431,6 +463,13 @@ void initClockSettings() {
     const int offset = static_cast<int>(EEPROM.read(EEPROM_TEMP_OFFSET_ADDR)) + TEMP_OFFSET_MIN;
     if (offset >= TEMP_OFFSET_MIN && offset <= TEMP_OFFSET_MAX && offset % TEMP_OFFSET_STEP == 0) {
       BME280::setTempOffset(static_cast<int8_t>(offset));
+    }
+  }
+
+  if (EEPROM.read(EEPROM_ALTITUDE_MAGIC_ADDR) == EEPROM_MAGIC_VALUE) {
+    const int altitude = static_cast<int>(EEPROM.read(EEPROM_ALTITUDE_ADDR)) * ALTITUDE_STEP;
+    if (altitude >= ALTITUDE_MIN && altitude <= ALTITUDE_MAX) {
+      RainForecast::setAltitude(altitude);
     }
   }
 
@@ -517,6 +556,10 @@ void saveClockSettings() {
   EEPROM.write(EEPROM_BRIGHT_MODES_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
   EEPROM.write(EEPROM_LED_TYPE_ADDR, static_cast<uint8_t>(LEDController::getMode()));
   PhotoResist::setThreshold(s_brightThresholdDraft);
+  RainForecast::setAltitude(s_altitudeDraft);
+  const int altitude = RainForecast::getAltitude();
+  EEPROM.update(EEPROM_ALTITUDE_ADDR, static_cast<uint8_t>(altitude / ALTITUDE_STEP));
+  EEPROM.update(EEPROM_ALTITUDE_MAGIC_ADDR, EEPROM_MAGIC_VALUE);
   const uint16_t brightThreshold = s_brightThresholdDraft;
   EEPROM.write(EEPROM_PHOTO_RESIST_THRESHOLD_ADDR, static_cast<uint8_t>(brightThreshold & 255U));
   EEPROM.write(EEPROM_PHOTO_RESIST_THRESHOLD_ADDR + 1, static_cast<uint8_t>((brightThreshold >> 8) & 255U));
@@ -534,13 +577,14 @@ void openMenu() {
   s_lcdNightBrightnessOriginal = Backlight::get(true);
   s_brightThresholdOriginal = s_brightThresholdDraft;
   s_tempOffsetDraft = BME280::getTempOffset();
+  s_altitudeDraft = RainForecast::getAltitude();
   s_lastEventMs = millis();
 }
 
 bool updateClockSettings(UI::Mode& mode) {
   const bool isSettingsMode = mode == UI::Mode::Menu || mode == UI::Mode::LED_Mode || mode == UI::Mode::Brightness ||
                               mode == UI::Mode::BrightThreshold || mode == UI::Mode::TemperatureOffset ||
-                              mode == UI::Mode::GraphVisibility;
+                              mode == UI::Mode::Altitude || mode == UI::Mode::GraphVisibility;
   if (isSettingsMode && millis() - s_lastEventMs >= MENU_IDLE_TIMEOUT_MS) {
     restorePreviewSettings();
     mode = UI::Mode::Clock;
@@ -556,7 +600,7 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
 
   const bool isSettingsMode = mode == UI::Mode::Menu || mode == UI::Mode::LED_Mode || mode == UI::Mode::Brightness ||
                               mode == UI::Mode::BrightThreshold || mode == UI::Mode::TemperatureOffset ||
-                              mode == UI::Mode::GraphVisibility;
+                              mode == UI::Mode::Altitude || mode == UI::Mode::GraphVisibility;
   if (isSettingsMode) {
     s_lastEventMs = millis();
   }
@@ -636,6 +680,17 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
       return true;
     }
 
+    if (mode == UI::Mode::Altitude) {
+      if (isForward) {
+        s_altitudeDraft =
+            s_altitudeDraft >= ALTITUDE_MAX ? ALTITUDE_MIN : s_altitudeDraft + ALTITUDE_STEP;
+      } else {
+        s_altitudeDraft =
+            s_altitudeDraft <= ALTITUDE_MIN ? ALTITUDE_MAX : s_altitudeDraft - ALTITUDE_STEP;
+      }
+      return true;
+    }
+
     if (mode == UI::Mode::GraphVisibility) {
       toggleGraphVisibility(s_graphVisibilityIndex);
       return true;
@@ -701,6 +756,7 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
   case UI::Mode::Brightness:
   case UI::Mode::BrightThreshold:
   case UI::Mode::TemperatureOffset:
+  case UI::Mode::Altitude:
     mode = UI::Mode::Menu;
     s_menuItem = UI::MenuMode::Save;
     break;
@@ -736,6 +792,10 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
     }
     if (s_menuItem == UI::MenuMode::TemperatureOffset) {
       mode = UI::Mode::TemperatureOffset;
+    }
+    if (s_menuItem == UI::MenuMode::Altitude) {
+      s_altitudeDraft = RainForecast::getAltitude();
+      mode = UI::Mode::Altitude;
     }
     if (isGraphItem) {
       s_graphVisibilityIndex = static_cast<uint8_t>(s_menuItem) - static_cast<uint8_t>(UI::MenuMode::GraphCO2Hour);

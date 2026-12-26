@@ -33,7 +33,7 @@ void resetState() {
   SecondDots::resetState();
 }
 
-void draw(int16_t temperature, int humidity, int pressure, int co2, int rain, int hours, int minutes,
+void draw(int16_t temperature, uint8_t humidity, int pressure, int co2, uint8_t rain, uint8_t hours, uint8_t minutes,
           UI::MainDisplayMode mode, bool isBigDigits, uint8_t seconds) {
   const bool isForceRedraw = !s_previousState.isInitialized || s_previousState.mode != static_cast<uint8_t>(mode) ||
                              s_previousState.isBigDigits != isBigDigits;
@@ -76,13 +76,16 @@ void update() {
 #endif
 
   const int16_t temperature = BME280::getTemp();
-  const int humidity = BME280::getHumidity();
+  const uint8_t humidity = BME280::getHumidity();
   const int pressure = BME280::getPresMmHg();
-  const int rain = RainForecast::getRainForecast();
-  const int hours = RTC::getHours();
-  const int minutes = RTC::getMinutes();
+  const int rainValue = RainForecast::getRainForecast();
+  const int hoursValue = RTC::getHours();
+  const int minutesValue = RTC::getMinutes();
   const bool isBigDigits = ClockSettings::isBigDigitsEnabled();
   const uint8_t seconds = static_cast<uint8_t>(RTC::getSeconds());
+  const uint8_t rain = static_cast<uint8_t>(rainValue);
+  const uint8_t hours = static_cast<uint8_t>(hoursValue);
+  const uint8_t minutes = static_cast<uint8_t>(minutesValue);
   draw(temperature, humidity, pressure, co2, rain, hours, minutes, displayMode, isBigDigits, seconds);
 }
 

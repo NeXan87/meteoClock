@@ -23,6 +23,7 @@ enum class Mode : uint8_t {
   Brightness,         // настройка выбранной дневной или ночной яркости
   BrightThreshold,    // порог ночного режима
   TemperatureOffset,  // поправка температуры
+  Altitude,           // высота над уровнем моря
   GraphVisibility,    // видимость выбранного графика
   Menu                // главное меню
 };

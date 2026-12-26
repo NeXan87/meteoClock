@@ -158,8 +158,15 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
   }
   case LEDBindMode::Rain: {
     const int value = RainForecast::getRainForecast();
-    setRangeColor(r, g, b, static_cast<int16_t>(value), MIN_RAIN, NORM_RAIN, MAX_RAIN, CriticalDirection::Below,
-                  NormalRange::LowerExclusiveUpperInclusive);
+    const bool isRainLikely = value >= RAIN_FORECAST_RAIN_MIN;
+    const bool isRainUnlikely = value <= RAIN_FORECAST_SETTLED_MAX;
+    if (isRainLikely) {
+      setLedColor(r, g, b, LedColor::Red, AlertStatus::Warning);
+    } else if (isRainUnlikely) {
+      setLedColor(r, g, b, LedColor::Green, AlertStatus::Normal);
+    } else {
+      setLedColor(r, g, b, LedColor::Blue, AlertStatus::Warning);
+    }
     break;
   }
   }

@@ -6,8 +6,8 @@
 
 namespace ClockDisplay {
 
-static int s_previousHours = -1;
-static int s_previousMinutes = -1;
+static uint8_t s_previousHours = 255;   // 255 — ещё не отрисовывалось
+static uint8_t s_previousMinutes = 255;  // 255 — ещё не отрисовывалось
 static uint8_t s_previousMode = 255;
 static bool s_isPreviousBigDigits = false;
 static bool s_isInitialized = false;
@@ -16,7 +16,7 @@ void resetState() {
   s_isInitialized = false;
 }
 
-void draw(int hours, int minutes, UI::MainDisplayMode mode, bool isBigDigits) {
+void draw(uint8_t hours, uint8_t minutes, UI::MainDisplayMode mode, bool isBigDigits) {
   const bool isMainTimeMode = mode == UI::MainDisplayMode::Time;
   const bool isModeChanged =
       !s_isInitialized || s_previousMode != static_cast<uint8_t>(mode) || s_isPreviousBigDigits != isBigDigits;

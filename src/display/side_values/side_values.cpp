@@ -2,6 +2,7 @@
 
 #include "config.h"
 
+#include "display/rus_chars/rus_chars.h"
 #include "display/text_utils/text_utils.h"
 #include "display/value_screens/value_screens.h"
 #include "drivers/bme280/bme280.h"
@@ -28,16 +29,16 @@ constexpr uint8_t VALUE_GAP_COLUMNS = LCD_VALUE_GAP_COLUMNS;
 
 // Кэш значений и ширин полей показателей на малых часах: задают автоматические
 // позиции соседей и стирание следов при изменении ширины или смещении колонок.
-// Типы значений сужены до фактических диапазонов: влажность и осадки — проценты (±100),
+// Типы значений сужены до фактических диапазонов: влажность и осадки — проценты (0-100),
 // давление — мм рт. ст., CO2 — ppm или -1 при прогреве.
 // Температура кэшируется в десятых долях градуса: этого достаточно и для целой части,
 // и для десятых, которые рисуются в полноэкранном режиме температуры.
 struct DisplayState {
   int16_t temperature = -9999;  // температура, °C × 10
-  int8_t humidity = -1;
+  uint8_t humidity = 255;       // влажность, %; 255 — ещё не отрисовывалась
   int16_t pressure = -1;
   int16_t co2 = -1;
-  int8_t rain = -1;
+  uint8_t rain = 255;  // прогноз осадков, %; 255 — ещё не отрисовывался
   uint8_t temperatureFieldWidth = 0;
   uint8_t humidityFieldWidth = 0;
   uint8_t co2FieldWidth = 0;
@@ -67,7 +68,8 @@ struct Geometry {
 };
 
 // Вычисляет геометрию текущего кадра и снимает геометрию прошлой отрисовки.
-Geometry computeGeometry(int roundedTemperature, int humidity, int pressure, int co2, int rain, bool isCo2Warmup) {
+Geometry computeGeometry(int roundedTemperature, uint8_t humidity, int pressure, int co2, uint8_t rain,
+                         bool isCo2Warmup, UI::MainDisplayMode mode) {
   Geometry geometry;
   geometry.previousTemperatureWidth = s_previousState.temperatureFieldWidth;
   geometry.previousHumidityWidth = s_previousState.humidityFieldWidth;
@@ -84,14 +86,15 @@ Geometry computeGeometry(int roundedTemperature, int humidity, int pressure, int
     geometry.co2FieldWidth = static_cast<uint8_t>(DisplayTextUtils::getNumberWidth(co2) + 3);
   }
   geometry.pressureFieldWidth = static_cast<uint8_t>(DisplayTextUtils::getNumberWidth(pressure) + 2);
-  geometry.rainFieldWidth = static_cast<uint8_t>(DisplayTextUtils::getNumberWidth(rain) + 6);
+  // «ОСАДКИ:» — 7 столбцов подписи с двоеточием + «%» после числа.
+  const uint8_t rainValueWidth = BME280::isReady() ? DisplayTextUtils::getNumberWidth(rain) : 2;
+  geometry.rainFieldWidth = static_cast<uint8_t>(rainValueWidth + 9);
   geometry.humidityColumn = static_cast<uint8_t>(geometry.temperatureFieldWidth + VALUE_GAP_COLUMNS);
   geometry.co2Column = static_cast<uint8_t>(geometry.humidityColumn + geometry.humidityFieldWidth + VALUE_GAP_COLUMNS);
-  uint8_t rainColumn = static_cast<uint8_t>(geometry.pressureFieldWidth + VALUE_GAP_COLUMNS);
-  if (rainColumn + geometry.rainFieldWidth > LCD_PLOT_COLUMN) {
-    rainColumn = static_cast<uint8_t>(LCD_PLOT_COLUMN - geometry.rainFieldWidth);
-  }
-  geometry.rainColumn = rainColumn;
+  // Поле осадков прижимается к правому краю: на главном экране времени — к краю дисплея,
+  // в остальных режимах — левее компактных часов «HH:MM» и точек секунд (столбец LCD_PLOT_COLUMN).
+  const uint8_t rainRightColumn = (mode == UI::MainDisplayMode::Time) ? LCD_COLS : LCD_PLOT_COLUMN;
+  geometry.rainColumn = static_cast<uint8_t>(rainRightColumn - geometry.rainFieldWidth);
   return geometry;
 }
 
@@ -126,7 +129,7 @@ void drawTemperatureValue(int roundedTemperature, int16_t deciTemperature, UI::M
 }
 
 // Рисует влажность: полноэкранный режим или значение во втором столбце строки 2 / области графика.
-void drawHumidityValue(int humidity, UI::MainDisplayMode mode, bool isBigDigits, bool isForceRedraw,
+void drawHumidityValue(uint8_t humidity, UI::MainDisplayMode mode, bool isBigDigits, bool isForceRedraw,
                        const Geometry& geometry) {
   if (mode == UI::MainDisplayMode::Humidity) {
     ValueScreens::drawHumidity(humidity, isBigDigits);
@@ -255,15 +258,23 @@ void drawPressureValue(int pressure, UI::MainDisplayMode mode, bool isBigDigits,
 }
 
 // Рисует прогноз осадков в правой части строки 3 (только на малых цифрах).
-void drawRainValue(int rain, bool isForceRedraw, const Geometry& geometry) {
+void drawRainValue(uint8_t rain, bool isForceRedraw, const Geometry& geometry) {
   const int previousRainColumn = geometry.previousPressureWidth + VALUE_GAP_COLUMNS;
   const bool isRainColumnShifted = !isForceRedraw && geometry.rainColumn > previousRainColumn;
   if (isRainColumnShifted) {
     DisplayTextUtils::clearRowRange(previousRainColumn, geometry.rainColumn - 1, 3);
   }
   LCD::setCursor(geometry.rainColumn, 3);
-  LCD::printF("rain ");
-  LCD::printInt(rain);
+  LCD::printF("OCA");
+  LCD::write(RUS::D);
+  LCD::printF("K");
+  LCD::write(RUS::I);
+  LCD::printF(": ");  // двоеточие подписи + пробел перед значением
+  if (BME280::isReady()) {
+    LCD::printInt(rain);
+  } else {
+    LCD::printF("--");  // датчик BME280 недоступен: прогноз неопределён
+  }
   LCD::printF("%");
   DisplayTextUtils::clearRowRange(geometry.rainColumn + geometry.rainFieldWidth,
                                   previousRainColumn + geometry.previousRainWidth - 1, 3);
@@ -278,12 +289,12 @@ int roundToWholeDegrees(int16_t deciTemperature) {
   return (deciTemperature - 5) / 10;
 }
 
-void draw(int16_t deciTemperature, int humidity, int pressure, int co2, int rain, UI::MainDisplayMode mode,
+void draw(int16_t deciTemperature, uint8_t humidity, int pressure, int co2, uint8_t rain, UI::MainDisplayMode mode,
           bool isBigDigits, bool isForceRedraw) {
   const int roundedTemperature = roundToWholeDegrees(deciTemperature);
   const bool isCo2Warmup = co2 < 0;
   const uint8_t co2WarmupPosition = ValueScreens::co2WarmupPosition();
-  const Geometry geometry = computeGeometry(roundedTemperature, humidity, pressure, co2, rain, isCo2Warmup);
+  const Geometry geometry = computeGeometry(roundedTemperature, humidity, pressure, co2, rain, isCo2Warmup, mode);
   const bool isTemperatureWidthChanged = geometry.temperatureFieldWidth != geometry.previousTemperatureWidth;
   const bool isHumidityWidthChanged = geometry.humidityFieldWidth != geometry.previousHumidityWidth;
   const bool isPressureWidthChanged = geometry.pressureFieldWidth != geometry.previousPressureWidth;
@@ -309,7 +320,7 @@ void draw(int16_t deciTemperature, int humidity, int pressure, int co2, int rain
 
   if (isHumidityRedrawRequired) {
     drawHumidityValue(humidity, mode, isBigDigits, isForceRedraw, geometry);
-    s_previousState.humidity = static_cast<int8_t>(humidity);
+    s_previousState.humidity = humidity;
     if (!isBigDigits) {
       s_previousState.humidityFieldWidth = geometry.humidityFieldWidth;
     }
@@ -340,7 +351,7 @@ void draw(int16_t deciTemperature, int humidity, int pressure, int co2, int rain
       drawRainValue(rain, isForceRedraw, geometry);
       s_previousState.rainFieldWidth = geometry.rainFieldWidth;
     }
-    s_previousState.rain = static_cast<int8_t>(rain);
+    s_previousState.rain = rain;
   }
 }
 
