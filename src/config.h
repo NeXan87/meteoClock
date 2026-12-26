@@ -104,8 +104,12 @@
 
 // ================= CLOCK =================
 
-#define RESET_CLOCK            0     // при первом запуске сбросить, затем установить 0 и прошить снова
-#define CLOCK_TICK_INTERVAL_MS 1000  // период синхронизации времени с RTC
+#define RESET_CLOCK            0    // при первом запуске сбросить, затем установить 0 и прошить снова
+#define CLOCK_TICK_INTERVAL_MS 1000 // период синхронизации времени с RTC
+#define RTC_RETRY_INTERVAL_MS  5000 // период повтора подключения при сбое связи с RTC
+#define RTC_HOURS_PER_DAY      24   // граница валидности часов, прочитанных из RTC
+#define RTC_MINUTES_PER_HOUR   60   // граница валидности минут, прочитанных из RTC
+#define RTC_SECONDS_PER_MINUTE 60   // граница валидности секунд, прочитанных из RTC
 
 // ================= SECOND DOTS =================
 

@@ -2,16 +2,20 @@
 
 #include "config.h"
 #include "drivers/lcd/lcd.h"
+#include "drivers/rtc/rtc.h"
 
 namespace SecondDots {
 
 static uint8_t s_previousSeconds = 0;
 static uint8_t s_previousMode = 0;
 static bool s_isPreviousBigDigits = false;
+static bool s_isPreviousRtcError = false;
 static bool s_isInitialized = false;
 
 bool isOn(uint8_t seconds) {
-  return seconds % SECOND_DOTS_PHASE_COUNT == 0;
+  // При сбое RTC разделитель светится постоянно, не мигая.
+  const bool isRtcError = !RTC::isReady();
+  return isRtcError || seconds % SECOND_DOTS_PHASE_COUNT == 0;
 }
 
 void resetState() {
@@ -22,8 +26,10 @@ void draw(UI::MainDisplayMode mode, bool isBigDigits, uint8_t seconds) {
   const bool isModeChanged =
       !s_isInitialized || s_previousMode != static_cast<uint8_t>(mode) || s_isPreviousBigDigits != isBigDigits;
   const bool isSecondChanged = !s_isInitialized || s_previousSeconds != seconds;
+  const bool isRtcError = !RTC::isReady();
+  const bool isRtcErrorChanged = !s_isInitialized || s_isPreviousRtcError != isRtcError;
 
-  if (isModeChanged || isSecondChanged) {
+  if (isModeChanged || isSecondChanged || isRtcErrorChanged) {
     const byte dotCode = isOn(seconds) ? LCD_CHAR_DOT_BIG : LCD_CHAR_SPACE;
 
     if (mode == UI::MainDisplayMode::Time) {
@@ -41,6 +47,7 @@ void draw(UI::MainDisplayMode mode, bool isBigDigits, uint8_t seconds) {
   s_previousSeconds = seconds;
   s_previousMode = static_cast<uint8_t>(mode);
   s_isPreviousBigDigits = isBigDigits;
+  s_isPreviousRtcError = isRtcError;
   s_isInitialized = true;
 }
 

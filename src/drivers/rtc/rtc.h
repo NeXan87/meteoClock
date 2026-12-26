@@ -12,6 +12,9 @@ struct CalendarDate {
 
 void init();
 
+/// Возвращает true, если связь с RTC установлена и время читается корректно.
+bool isReady();
+
 /// Синхронизирует время с RTC, но не чаще CLOCK_TICK_INTERVAL_MS.
 /// Вызывать из loop() каждый цикл.
 void update();
