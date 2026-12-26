@@ -187,9 +187,7 @@
 #define PLOT_WIDTH            15                     // ширина графика в символах
 #define PLOT_HEIGHT           4                      // высота графика в символах
 #define PLOT_HOUR_INTERVAL_MS (4UL * 60UL * 1000UL)  // интервал обновления часового графика (мс)
-// Длительность интервала суточного графика (мс).
-#define PLOT_DAY_INTERVAL_MS \
-  ((unsigned long)(1.6 * 60.0 * 60.0 * 1000.0))  // интервал обновления суточного графика (мс)
+#define PLOT_DAY_INTERVAL_MS (96UL * 60UL * 1000UL)  // интервал обновления суточного графика (мс), 96 мин = 1.6 ч
 #define DEFAULT_PLOT_WIDTH    PLOT_WIDTH         // переопределение для совместимости
 #define PLOT_BAR_FRACT_FACTOR 10                 // множитель фиксированной точки при расчёте заливки столбика
 #define PLOT_CELL_ROWS        8                  // пиксельных строк в знакоместе LCD

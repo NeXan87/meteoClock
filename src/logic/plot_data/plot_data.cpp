@@ -48,7 +48,10 @@ void init() {
 }
 
 void update() {
-  if (isPlotTimerElapsed(s_hourPlotTimer, PLOT_HOUR_INTERVAL_MS)) {
+  const bool isHourPlotTick = isPlotTimerElapsed(s_hourPlotTimer, PLOT_HOUR_INTERVAL_MS);
+  const bool isDayPlotTick = isPlotTimerElapsed(s_dayPlotTimer, PLOT_DAY_INTERVAL_MS);
+
+  if (isHourPlotTick) {
     for (byte i = 0; i < PLOT_SAMPLES - 1; i++) {
       s_tempHour[i] = s_tempHour[i + 1];
       s_humHour[i] = s_humHour[i + 1];
@@ -69,7 +72,7 @@ void update() {
 #endif
   }
 
-  if (isPlotTimerElapsed(s_dayPlotTimer, PLOT_DAY_INTERVAL_MS)) {
+  if (isDayPlotTick) {
     long averageTemp = 0;
     long averageHumidity = 0;
     long averagePressure = 0;
