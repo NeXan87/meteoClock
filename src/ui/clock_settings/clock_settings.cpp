@@ -321,16 +321,17 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
   const bool isSettings = isSettingsMode(mode);
   if (isSettings) {
     s_lastEventMs = millis();
+    if (event == Button::Event::HOLD) {
+      return handleHoldEvent(mode);
+    }
+    // В настройках SINGLE — вперёд, DOUBLE — назад (ButtonAction::getDirection).
+    return handleDirectionEvent(event, mode);
   }
-
   if (event == Button::Event::HOLD) {
     return handleHoldEvent(mode);
   }
   if (event == Button::Event::DOUBLE) {
     return handleDoubleEvent(mode);
-  }
-  if (isSettings) {
-    return handleDirectionEvent(event, mode);
   }
   return false;
 }
