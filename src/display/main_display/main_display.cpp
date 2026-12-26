@@ -10,7 +10,7 @@
 #include "drivers/mhz19/mhz19.h"
 #include "drivers/rtc/rtc.h"
 #include "logic/rain_forecast/rain_forecast.h"
-#include "ui/clock_settings/clock_settings.h"
+#include "logic/settings_state/settings_state.h"
 #include "ui/ui/ui.h"
 
 namespace MainDisplay {
@@ -65,7 +65,7 @@ void update() {
 #else
   const int co2 = 0;
 #endif
-  UI::MainDisplayMode displayMode = ClockSettings::getMainDisplayMode();
+  UI::MainDisplayMode displayMode = SettingsState::getMainDisplayMode();
 #if (CO2_SENSOR == 1)
   const bool isCo2Warming = co2 < 0;
   // Пока датчик CO2 прогревается, полноэкранный режим CO2 не показываем — вместо него часы.
@@ -81,7 +81,7 @@ void update() {
   const int rainValue = RainForecast::getRainForecast();
   const int hoursValue = RTC::getHours();
   const int minutesValue = RTC::getMinutes();
-  const bool isBigDigits = ClockSettings::isBigDigitsEnabled();
+  const bool isBigDigits = SettingsState::isBigDigitsEnabled();
   const uint8_t seconds = static_cast<uint8_t>(RTC::getSeconds());
   const uint8_t rain = static_cast<uint8_t>(rainValue);
   const uint8_t hours = static_cast<uint8_t>(hoursValue);

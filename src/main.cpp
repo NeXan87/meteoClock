@@ -13,6 +13,7 @@
 #include "logic/led_controller/led_controller.h"
 #include "logic/plot_data/plot_data.h"
 #include "logic/rain_forecast/rain_forecast.h"
+#include "logic/settings_state/settings_state.h"
 #include "ui/time_set/time_set.h"
 #include "ui/ui/ui.h"
 
@@ -31,7 +32,7 @@ void setup() {
   LCD::init();
   RTC::init();
   PlotData::init();
-  UI::init();
+  SettingsState::init();
 }
 
 void loop() {

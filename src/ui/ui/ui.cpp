@@ -11,6 +11,7 @@
 #include "display/plot/plot.h"
 #include "display/second_dots/second_dots.h"
 #include "drivers/rtc/rtc.h"
+#include "logic/settings_state/settings_state.h"
 #include "ui/clock_settings/clock_settings.h"
 #include "ui/time_set/time_set.h"
 
@@ -37,10 +38,6 @@ static TimeSetDisplay::Field getTimeSetDisplayField(TimeSet::Field field) {
 
 uint8_t currentMode() {
   return static_cast<uint8_t>(mode);
-}
-
-void init() {
-  ClockSettings::initClockSettings();
 }
 
 void update() {
@@ -101,7 +98,7 @@ void update() {
       }
 #endif
       if (mode == Mode::Clock ||
-          (ClockSettings::getVisibleData() &
+          (SettingsState::getVisibleData() &
            (1U << (static_cast<uint8_t>(mode) - static_cast<uint8_t>(Mode::GraphCO2Hour)))) != 0U) {
         break;
       }
@@ -131,7 +128,7 @@ void update() {
       const TimeSetDisplay::Field displayField = getTimeSetDisplayField(field);
       TimeSetDisplay::draw(hours, minutes, date, displayField, timeSetBlinkState);
     } else if (mode <= Mode::GraphRainDay) {
-      PlotDisplay::redrawPlotDisplay(mode, ClockSettings::getMaxOnData());
+      PlotDisplay::redrawPlotDisplay(mode, SettingsState::getMaxOnData());
     } else {
       ClockSettings::draw(mode);
     }
