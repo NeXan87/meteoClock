@@ -69,10 +69,10 @@ void update() {
   }
 
   if (s_state == State::WARMUP) {
-    MHZ19::setAutoCalibration(true);
-    LEDController::setCalibrationBlink(LEDController::CalibrationColor::Red);
     s_startedMs = now;
     s_state = State::RUNNING;
+    MHZ19::setAutoCalibration(true);
+    LEDController::setCalibrationBlink(LEDController::CalibrationColor::Red);
     return;
   }
 

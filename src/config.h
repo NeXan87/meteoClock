@@ -27,7 +27,7 @@
 #define PHOTO_RESIST_THRESHOLD_MIN     10    // минимальный настраиваемый порог ночного режима
 #define PHOTO_RESIST_THRESHOLD_MAX     500   // максимальный настраиваемый порог ночного режима
 #define PHOTO_RESIST_THRESHOLD_STEP    10    // шаг изменения порога ночного режима
-#define PHOTO_RESIST_HYSTERESIS        15    // гистерезис для автоматической яркости
+#define PHOTO_RESIST_HYSTERESIS        50    // гистерезис для автоматической яркости
 #define PHOTO_RESIST_CHECK_INTERVAL_MS 2000  // интервал проверки освещённости (мс)
 #define BRIGHT_PWM_MAX                 255   // 100% яркости в PWM
 #define BRIGHT_PERCENT_MAX             100   // максимальная яркость в процентах
