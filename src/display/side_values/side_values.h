@@ -4,9 +4,7 @@
 
 namespace SideValues {
 
-/// Отрисовывает показания на главном экране: полноэкранное представление активного
-/// показателя или малые значения в строках 2–3. Кэширует значения и геометрию полей
-/// для инкрементальной перерисовки только изменившихся участков.
+/// Отрисовывает показания на главном экране в зависимости от режима и размера цифр.
 /// @param temperature Температура, в десятых долях °C.
 /// @param humidity Влажность, %.
 /// @param pressure Давление.
@@ -18,7 +16,7 @@ namespace SideValues {
 void draw(int16_t temperature, uint8_t humidity, int pressure, int co2, uint8_t rain, UI::MainDisplayMode mode,
           bool isBigDigits, bool isForceRedraw);
 
-/// Сбрасывает кэш значений и геометрии для полной перерисовки.
+/// Сбрасывает кэш значений для полной перерисовки.
 void resetState();
 
 }  // namespace SideValues
