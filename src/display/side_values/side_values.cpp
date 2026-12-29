@@ -243,11 +243,11 @@ void drawBig(int16_t deciTemperature, uint8_t humidity, int pressure, int co2, u
   if (isForceRedraw || isReadyChanged || pressure != s_previousState.pressure) {
     if (mode == UI::MainDisplayMode::Pressure) {
       ValueScreens::drawPressure(pressure, true);
-    } else if (mode != UI::MainDisplayMode::CO2) {
+    } else {
       uint8_t row = 3;
       if (mode == UI::MainDisplayMode::Humidity) {
         row = 1;
-      } else if (mode == UI::MainDisplayMode::Temperature) {
+      } else if (mode == UI::MainDisplayMode::Temperature || mode == UI::MainDisplayMode::CO2) {
         row = 0;
       }
       printPlotPressure(pressure, row, isReady);
