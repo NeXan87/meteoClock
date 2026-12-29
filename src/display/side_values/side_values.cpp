@@ -96,10 +96,6 @@ void printPlotCo2(int co2, uint8_t warmupPosition, uint8_t row = 2) {
 
 void printBigPlotCo2(int co2, uint8_t warmupPosition) {
   printPlotCo2(co2, warmupPosition);
-  if (co2 >= 0) {
-    LCD::setCursor(LCD_PLOT_COLUMN + LCD_PLOT_FIELD_WIDTH, 3);
-    LCD::printF("p");
-  }
 }
 
 void printPlotPressure(int pressure, uint8_t row, bool isReady) {
