@@ -9,7 +9,6 @@ namespace Co2CalibrationDisplay {
 
 namespace {
 
-constexpr uint8_t CO2_DASH_COLUMNS[CO2_WARMUP_DIGITS] = {5, 6, 7, 8};
 Co2Calibration::State s_previousCountdownState = Co2Calibration::State::IDLE;
 Co2Calibration::State s_previousStatusState = Co2Calibration::State::IDLE;
 uint16_t s_previousRemainingSeconds = UINT16_MAX;
@@ -99,12 +98,20 @@ void drawConfirm(bool isYes) {
   Utils::drawYesNo(isYes);
 }
 
+void resetStatusCache() {
+  s_previousStatusState = Co2Calibration::State::IDLE;
+  s_previousCountdownState = Co2Calibration::State::IDLE;
+  s_previousRemainingSeconds = UINT16_MAX;
+}
+
 void drawStatus(Co2Calibration::State state, int co2, uint16_t remainingSeconds, uint8_t warmupPosition) {
   LCD::setCursor(0, 0);
   drawCalibrationLabel(true);
   LCD::printF("     ");
 
   if (state != s_previousStatusState) {
+    LCD::setCursor(0, 1);
+    LCD::printF("                    ");
     LCD::setCursor(0, 1);
     LCD::printF("CTAT");
     LCD::write(RUS::U);
@@ -125,23 +132,21 @@ void drawStatus(Co2Calibration::State state, int co2, uint16_t remainingSeconds,
     case Co2Calibration::State::IDLE:
       break;
     }
-    LCD::printF("          ");
     s_previousStatusState = state;
   }
 
   LCD::setCursor(0, 2);
   LCD::printF("CO2: ");
-  if (state == Co2Calibration::State::WARMUP) {
-    LCD::setCursor(5, 2);
-    ValueScreens::printDashes(nullptr, CO2_WARMUP_DIGITS, true, warmupPosition);
-  } else if (co2 >= 0) {
-    LCD::printInt(co2);
-    LCD::printF(" ppm");
-  } else {
-    LCD::setCursor(5, 2);
-    ValueScreens::printDashes(CO2_DASH_COLUMNS, CO2_WARMUP_DIGITS, false, 0);
+  const int displayedCo2 = state == Co2Calibration::State::WARMUP ? -1 : co2;
+  ValueScreens::printCo2(displayedCo2, warmupPosition, false);
+  uint8_t endColumn = 9;
+  if (displayedCo2 >= 0) {
+    endColumn = displayedCo2 >= 1000 ? 13 : 12;
   }
-  LCD::printF("          ");
+  LCD::setCursor(endColumn, 2);
+  for (uint8_t column = endColumn; column < LCD_COLS; ++column) {
+    LCD::printF(" ");
+  }
 
   if (state == Co2Calibration::State::WARMUP || state == Co2Calibration::State::RUNNING) {
     drawCountdown(remainingSeconds);

@@ -10,7 +10,6 @@ namespace Co2Calibration {
 
 static State s_state = State::IDLE;
 static unsigned long s_startedMs = 0;
-static unsigned long s_lastReadMs = 0;
 static int s_co2 = -1;
 static bool s_isConfirmYes = false;
 
@@ -29,7 +28,6 @@ bool isConfirmYes() {
 void start() {
   s_state = State::WARMUP;
   s_startedMs = 0;
-  s_lastReadMs = 0;
   s_co2 = -1;
   LEDController::setCalibrationBlink(LEDController::CalibrationColor::Blue);
 }
@@ -46,40 +44,32 @@ void update() {
   }
 
   const unsigned long now = millis();
+  if (s_state == State::RUNNING && now - s_startedMs >= CO2_CALIBRATION_DURATION_MS) {
+    MHZ19::setAutoCalibration(false);
+    LEDController::setCalibrationBlink(LEDController::CalibrationColor::Green);
+    s_state = State::COMPLETE;
+    return;
+  }
+
   const int value = MHZ19::getCO2();
-  if (s_state == State::WARMUP && value < 0) {
-    if (now < MHZ_WARMUP_TIME_MS) {
-      return;
-    }
+  if (value < 0) {
+    return;
+  }
+
+  if (value < CO2_CALIBRATION_MIN_PPM || value > CO2_CALIBRATION_MAX_PPM) {
     MHZ19::setAutoCalibration(false);
     LEDController::setCalibrationBlink(LEDController::CalibrationColor::Red);
     s_state = State::ERROR;
     return;
   }
-
-  if (s_state == State::WARMUP || now - s_lastReadMs >= SENS_TIME) {
-    if (value < CO2_CALIBRATION_MIN_PPM || value > CO2_CALIBRATION_MAX_PPM) {
-      MHZ19::setAutoCalibration(false);
-      LEDController::setCalibrationBlink(LEDController::CalibrationColor::Red);
-      s_state = State::ERROR;
-      return;
-    }
-    s_co2 = value;
-    s_lastReadMs = now;
-  }
+  s_co2 = value;
 
   if (s_state == State::WARMUP) {
     s_startedMs = now;
     s_state = State::RUNNING;
-    MHZ19::setAutoCalibration(true);
+    MHZ19::setAutoCalibration(false);
     LEDController::setCalibrationBlink(LEDController::CalibrationColor::Red);
     return;
-  }
-
-  if (now - s_startedMs >= CO2_CALIBRATION_DURATION_MS) {
-    MHZ19::setAutoCalibration(false);
-    LEDController::setCalibrationBlink(LEDController::CalibrationColor::Green);
-    s_state = State::COMPLETE;
   }
 }
 

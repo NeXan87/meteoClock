@@ -16,6 +16,12 @@ uint8_t co2WarmupPosition();
 /// @param spacePosition Позиция пробела анимации (используется только при isAnimated).
 void printDashes(const uint8_t* columns, uint8_t columnCount, bool isAnimated, uint8_t spacePosition);
 
+/// Печатает значение CO2 или анимацию прогрева с текущей позиции курсора.
+/// @param co2 Концентрация CO2, отрицательное значение означает прогрев.
+/// @param warmupPosition Позиция пробела в анимации прогрева.
+/// @param isUnitSpaced true, если перед ppm нужен пробел.
+void printCo2(int co2, uint8_t warmupPosition, bool isUnitSpaced);
+
 /// Рисует температуру крупными или обычными цифрами на весь экран.
 /// @param deciTemperature Температура, в десятых долях °C.
 /// @param isBigDigits true, если включены крупные цифры.

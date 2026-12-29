@@ -53,6 +53,18 @@ void printDashes(const uint8_t* columns, uint8_t columnCount, bool isAnimated, u
   }
 }
 
+void printCo2(int co2, uint8_t warmupPosition, bool isUnitSpaced) {
+  if (co2 < 0) {
+    printDashes(nullptr, CO2_WARMUP_DIGITS, true, warmupPosition);
+    return;
+  }
+  LCD::printInt(co2);
+  if (isUnitSpaced) {
+    LCD::printF(" ");
+  }
+  LCD::printF("ppm");
+}
+
 void drawTemperature(int16_t deciTemperature, bool isBigDigits) {
   if (!BME280::isReady()) {
     // Датчик BME280 не отвечает: статичные прочерки в разрядах, без анимации и точки.

@@ -72,13 +72,7 @@ void printPlotHumidity(uint8_t humidity, bool isReady) {
 
 #if (CO2_SENSOR == 1)
 void printCo2(int co2, uint8_t warmupPosition) {
-  if (co2 < 0) {
-    static const uint8_t columns[CO2_WARMUP_DIGITS] = {0, 1, 2, 3};
-    ValueScreens::printDashes(columns, CO2_WARMUP_DIGITS, true, warmupPosition);
-  } else {
-    LCD::printInt(co2);
-    LCD::printF("ppm");
-  }
+  ValueScreens::printCo2(co2, warmupPosition, false);
 }
 
 // Компактное поле CO2 одинаково для больших и малых часов.

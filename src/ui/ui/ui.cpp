@@ -64,6 +64,7 @@ void update() {
         if (Co2Calibration::isConfirmYes()) {
           Co2Calibration::start();
           LCD::clear();
+          Co2CalibrationDisplay::resetStatusCache();
           drawCo2Calibration();
           s_lastCalibrationDrawMs = 0;
         } else {
@@ -189,6 +190,7 @@ void update() {
         Co2CalibrationDisplay::drawConfirm(Co2Calibration::isConfirmYes());
       } else {
         LCD::clear();
+        Co2CalibrationDisplay::resetStatusCache();
         drawCo2Calibration();
         s_lastCalibrationDrawMs = millis();
       }

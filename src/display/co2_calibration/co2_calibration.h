@@ -14,6 +14,9 @@ void drawCalibrationLabel(bool isWithColon);
 /// @param isYes true, если выбрано «ДА».
 void drawConfirm(bool isYes);
 
+/// Сбрасывает кэшированные состояния отрисовки после очистки LCD.
+void resetStatusCache();
+
 /// Отрисовывает текущий статус процесса калибровки.
 /// @param state Состояние автомата калибровки.
 /// @param co2 Последнее корректное значение ppm или -1.
