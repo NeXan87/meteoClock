@@ -59,6 +59,7 @@ int readCO2() {
 void init() {
   s_serial.begin(MHZ_BAUD_RATE);
   setAutoCalibration(false);
+  s_isWarmupDone = false;
   co2Value = readCO2();
   lastUpdate = millis();
 }
@@ -75,6 +76,10 @@ int getCO2() {
     lastUpdate = millis();
   }
   return co2Value;
+}
+
+bool isWarmupDone() {
+  return s_isWarmupDone;
 }
 
 void setAutoCalibration(bool isEnabled) {

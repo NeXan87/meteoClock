@@ -25,11 +25,39 @@ bool isConfirmYes() {
   return s_isConfirmYes;
 }
 
+static void beginRunning(unsigned long now) {
+  s_startedMs = now;
+  s_state = State::RUNNING;
+  MHZ19::setAutoCalibration(false);
+  LEDController::setCalibrationBlink(LEDController::CalibrationColor::Red);
+}
+
+static void acceptReading(int value, unsigned long now) {
+  if (value < CO2_CALIBRATION_MIN_PPM || value > CO2_CALIBRATION_MAX_PPM) {
+    MHZ19::setAutoCalibration(false);
+    LEDController::setCalibrationBlink(LEDController::CalibrationColor::Red);
+    s_state = State::ERROR;
+    return;
+  }
+  s_co2 = value;
+  if (s_state != State::RUNNING) {
+    beginRunning(now);
+  }
+}
+
 void start() {
-  s_state = State::WARMUP;
-  s_startedMs = 0;
-  s_co2 = -1;
-  LEDController::setCalibrationBlink(LEDController::CalibrationColor::Blue);
+  s_co2 = MHZ19::getCO2();
+  if (!MHZ19::isWarmupDone()) {
+    s_state = State::WARMUP;
+    LEDController::setCalibrationBlink(LEDController::CalibrationColor::Blue);
+    return;
+  }
+  s_state = State::IDLE;
+  if (s_co2 < 0) {
+    beginRunning(millis());
+    return;
+  }
+  acceptReading(s_co2, millis());
 }
 
 void cancel() {
@@ -53,24 +81,13 @@ void update() {
 
   const int value = MHZ19::getCO2();
   if (value < 0) {
+    if (s_state == State::WARMUP && MHZ19::isWarmupDone()) {
+      beginRunning(now);
+    }
     return;
   }
 
-  if (value < CO2_CALIBRATION_MIN_PPM || value > CO2_CALIBRATION_MAX_PPM) {
-    MHZ19::setAutoCalibration(false);
-    LEDController::setCalibrationBlink(LEDController::CalibrationColor::Red);
-    s_state = State::ERROR;
-    return;
-  }
-  s_co2 = value;
-
-  if (s_state == State::WARMUP) {
-    s_startedMs = now;
-    s_state = State::RUNNING;
-    MHZ19::setAutoCalibration(false);
-    LEDController::setCalibrationBlink(LEDController::CalibrationColor::Red);
-    return;
-  }
+  acceptReading(value, now);
 }
 
 State getState() {
