@@ -13,6 +13,7 @@
 #include "drivers/rtc/rtc.h"
 #include "logic/settings_state/settings_state.h"
 #include "ui/clock_settings/clock_settings.h"
+#include "ui/display_mode/display_mode.h"
 #include "ui/time_set/time_set.h"
 
 namespace UI {
@@ -82,11 +83,17 @@ void update() {
     mode = Mode::Menu;
     ClockSettings::openMenu();
     isChanged = true;
-  } else if (event == Button::Event::SINGLE || event == Button::Event::DOUBLE || event == Button::Event::HOLD) {
+  } else if (event == Button::Event::SINGLE || event == Button::Event::HOLD ||
+             (event == Button::Event::DOUBLE && mode != Mode::Clock)) {
     isChanged = ClockSettings::handleEvent(event, mode);
   }
 
-  if (event == Button::Event::SINGLE && mode < Mode::LED_Mode) {
+  if (event == Button::Event::SINGLE && mode == Mode::Clock) {
+    DisplayMode::cycleMainDisplayMode();
+    isChanged = true;
+  } else if ((event == Button::Event::SINGLE && mode > Mode::Clock && mode <= Mode::GraphRainDay) ||
+             (event == Button::Event::DOUBLE && mode == Mode::Clock)) {
+    isChanged = true;
     while (true) {
       mode = static_cast<Mode>(static_cast<uint8_t>(mode) + 1U);
       if (mode > Mode::GraphRainDay) {
