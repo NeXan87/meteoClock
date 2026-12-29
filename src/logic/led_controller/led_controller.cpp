@@ -8,6 +8,7 @@
 #include "drivers/mhz19/mhz19.h"
 #include "drivers/photo_resist/photo_resist.h"
 #include "logic/rain_forecast/rain_forecast.h"
+#include "utils/helpers.h"
 
 namespace LEDController {
 
@@ -22,6 +23,9 @@ static unsigned long s_transitionStartMs = 0;
 static bool s_isBrightnessInitialized = false;
 static bool s_isBlinking = false;
 static unsigned long s_lastBlink = 0;
+static uint8_t s_blinkBrightness = BRIGHT_PWM_MAX;
+static uint8_t s_blinkTransitionStartBrightness = BRIGHT_PWM_MAX;
+static uint8_t s_blinkTargetBrightness = BRIGHT_PWM_MAX;
 static AlertStatus s_alertStatus = AlertStatus::Normal;
 
 // Цвет для ручного режима.
@@ -60,16 +64,8 @@ static void updateBrightness() {
     s_transitionStartMs = now;
   }
 
-  const unsigned long elapsedMs = now - s_transitionStartMs;
-  if (elapsedMs >= BRIGHT_TRANSITION_MS) {
-    s_ledOn = s_targetBrightness;
-  } else if (s_transitionStartBrightness < s_targetBrightness) {
-    const uint16_t range = static_cast<uint16_t>(s_targetBrightness - s_transitionStartBrightness);
-    s_ledOn = static_cast<uint8_t>(s_transitionStartBrightness + ((range * elapsedMs) / BRIGHT_TRANSITION_MS));
-  } else if (s_transitionStartBrightness > s_targetBrightness) {
-    const uint16_t range = static_cast<uint16_t>(s_transitionStartBrightness - s_targetBrightness);
-    s_ledOn = static_cast<uint8_t>(s_transitionStartBrightness - ((range * elapsedMs) / BRIGHT_TRANSITION_MS));
-  }
+  s_ledOn =
+      transitionValue(s_transitionStartBrightness, s_targetBrightness, s_transitionStartMs, now, BRIGHT_TRANSITION_MS);
 }
 
 static void setRangeColor(uint8_t& r, uint8_t& g, uint8_t& b, int16_t value, int16_t criticalThreshold,
@@ -176,12 +172,19 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
     if (now - s_lastBlink > LED_BLINK_INTERVAL_MS) {
       s_isBlinking = !s_isBlinking;
       s_lastBlink = now;
+      s_blinkTransitionStartBrightness = s_blinkBrightness;
+      s_blinkTargetBrightness = s_isBlinking ? 0 : BRIGHT_PWM_MAX;
     }
+    s_blinkBrightness = transitionValue(s_blinkTransitionStartBrightness, s_blinkTargetBrightness, s_lastBlink, now,
+                                        BRIGHT_TRANSITION_MS);
     if (s_isBlinking) {
       s_alertStatus = AlertStatus::Blinking;
     }
   } else {
     s_isBlinking = false;
+    s_blinkBrightness = BRIGHT_PWM_MAX;
+    s_blinkTransitionStartBrightness = BRIGHT_PWM_MAX;
+    s_blinkTargetBrightness = BRIGHT_PWM_MAX;
   }
 }
 
@@ -200,12 +203,10 @@ void update() {
   uint8_t b = 0;
   calculateColor(r, g, b);
 
-  const bool isLedOffForBlink = s_isBlinking || s_alertStatus == AlertStatus::Blinking;
-  if (isLedOffForBlink) {
-    LED::setRawColor(0, 0, 0);
-  } else {
-    LED::setRawColor(r, g, b);
-  }
+  r = static_cast<uint8_t>((static_cast<uint16_t>(r) * s_blinkBrightness) / BRIGHT_PWM_MAX);
+  g = static_cast<uint8_t>((static_cast<uint16_t>(g) * s_blinkBrightness) / BRIGHT_PWM_MAX);
+  b = static_cast<uint8_t>((static_cast<uint16_t>(b) * s_blinkBrightness) / BRIGHT_PWM_MAX);
+  LED::setRawColor(r, g, b);
 }
 
 void setMode(LEDBindMode mode) {

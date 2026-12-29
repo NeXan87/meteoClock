@@ -5,6 +5,7 @@
 #include "config.h"
 #include "drivers/lcd/lcd.h"
 #include "drivers/photo_resist/photo_resist.h"
+#include "utils/helpers.h"
 
 namespace Backlight {
 
@@ -39,16 +40,7 @@ void update() {
     s_transitionStartMs = now;
   }
 
-  const unsigned long elapsedMs = now - s_transitionStartMs;
-  if (elapsedMs >= BRIGHT_TRANSITION_MS) {
-    s_currentPwm = s_targetPwm;
-  } else if (s_transitionStartPwm < s_targetPwm) {
-    const uint16_t range = static_cast<uint16_t>(s_targetPwm - s_transitionStartPwm);
-    s_currentPwm = static_cast<uint8_t>(s_transitionStartPwm + ((range * elapsedMs) / BRIGHT_TRANSITION_MS));
-  } else if (s_transitionStartPwm > s_targetPwm) {
-    const uint16_t range = static_cast<uint16_t>(s_transitionStartPwm - s_targetPwm);
-    s_currentPwm = static_cast<uint8_t>(s_transitionStartPwm - ((range * elapsedMs) / BRIGHT_TRANSITION_MS));
-  }
+  s_currentPwm = transitionValue(s_transitionStartPwm, s_targetPwm, s_transitionStartMs, now, BRIGHT_TRANSITION_MS);
 
   LCD::setBacklight(s_currentPwm);
 }
