@@ -30,6 +30,8 @@ static AlertStatus s_alertStatus = AlertStatus::Normal;
 
 // Цвет для ручного режима.
 static bool s_isManualColor = false;
+static bool s_isCalibrationBlink = false;
+static CalibrationColor s_calibrationColor = CalibrationColor::Blue;
 static uint8_t s_manualR = 0;
 static uint8_t s_manualG = 0;
 static uint8_t s_manualB = 0;
@@ -101,6 +103,23 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
   r = 0;
   g = 0;
   b = 0;
+
+  if (s_isCalibrationBlink) {
+    r = s_calibrationColor == CalibrationColor::Red ? s_ledOn : 0;
+    g = s_calibrationColor == CalibrationColor::Green ? s_ledOn : 0;
+    b = s_calibrationColor == CalibrationColor::Blue ? s_ledOn : 0;
+    const unsigned long now = millis();
+    if (now - s_lastBlink >= LED_BLINK_INTERVAL_MS) {
+      s_isBlinking = !s_isBlinking;
+      s_lastBlink = now;
+      s_blinkTransitionStartBrightness = s_blinkBrightness;
+      s_blinkTargetBrightness = s_isBlinking ? 0 : BRIGHT_PWM_MAX;
+    }
+    s_blinkBrightness = transitionValue(s_blinkTransitionStartBrightness, s_blinkTargetBrightness, s_lastBlink, now,
+                                        BRIGHT_TRANSITION_MS);
+    s_alertStatus = s_isBlinking ? AlertStatus::Blinking : AlertStatus::Normal;
+    return;
+  }
 
   if (s_isManualColor) {
     r = static_cast<uint8_t>((static_cast<uint16_t>(s_manualR) * s_ledOn) / BRIGHT_PWM_MAX);
@@ -243,6 +262,28 @@ void setColor(uint8_t r, uint8_t g, uint8_t b) {
   s_manualR = r;
   s_manualG = g;
   s_manualB = b;
+}
+
+void setCalibrationBlink(CalibrationColor color) {
+  const bool isNewBlink = !s_isCalibrationBlink || color != s_calibrationColor;
+  s_isCalibrationBlink = true;
+  s_isManualColor = false;
+  s_calibrationColor = color;
+  if (isNewBlink) {
+    s_isBlinking = false;
+    s_blinkBrightness = BRIGHT_PWM_MAX;
+    s_blinkTransitionStartBrightness = BRIGHT_PWM_MAX;
+    s_blinkTargetBrightness = BRIGHT_PWM_MAX;
+    s_lastBlink = millis();
+  }
+}
+
+void stopCalibrationBlink() {
+  s_isCalibrationBlink = false;
+  s_isBlinking = false;
+  s_blinkBrightness = BRIGHT_PWM_MAX;
+  s_blinkTransitionStartBrightness = BRIGHT_PWM_MAX;
+  s_blinkTargetBrightness = BRIGHT_PWM_MAX;
 }
 
 }  // namespace LEDController

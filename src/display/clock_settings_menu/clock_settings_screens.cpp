@@ -5,9 +5,11 @@
 #include "config.h"
 #include "display/backlight/backlight.h"
 #include "display/clock_settings_menu/clock_settings_graphs.h"
+#include "display/co2_calibration/co2_calibration.h"
 #include "display/rus_chars/rus_chars.h"
 #include "drivers/lcd/lcd.h"
 #include "logic/led_controller/led_controller.h"
+#include "utils/helpers.h"
 
 namespace ClockSettingsScreens {
 
@@ -167,6 +169,9 @@ void drawMenuItemLabel(const ClockSettingsView& view) {
   case UI::MenuMode::ResetSettings:
     drawResetSettingsLabel();
     break;
+  case UI::MenuMode::Co2Calibration:
+    Co2CalibrationDisplay::drawCalibrationLabel(false);
+    break;
   case UI::MenuMode::Exit:
     drawExitItemLabel();
     break;
@@ -239,12 +244,7 @@ void drawResetConfirm(const ClockSettingsView& view) {
   LCD::printF("?");
 
   LCD::setCursor(0, 1);
-  if (view.isResetYes) {
-    LCD::write(RUS::D);
-    LCD::printF("A");
-  } else {
-    LCD::printF("HET");
-  }
+  Utils::drawYesNo(view.isResetYes);
 }
 
 // Экран выбора привязки светодиода.

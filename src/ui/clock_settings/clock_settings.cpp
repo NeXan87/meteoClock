@@ -10,6 +10,7 @@
 #include "logic/led_controller/led_controller.h"
 #include "logic/rain_forecast/rain_forecast.h"
 #include "logic/settings_state/settings_state.h"
+#include "ui/co2_calibration/co2_calibration.h"
 #include "ui/display_mode/display_mode.h"
 #include "ui/time_set/time_set.h"
 
@@ -267,7 +268,12 @@ static void handleMenuEnter(UI::Mode& mode) {
     SettingsState::setResetToDefaultsConfirmed(false);
     mode = UI::Mode::ResetSettings;
   }
-  const bool isBrightnessItem = s_menuItem == UI::MenuMode::LedBrightDay || s_menuItem == UI::MenuMode::LedBrightNight ||
+  if (s_menuItem == UI::MenuMode::Co2Calibration) {
+    Co2Calibration::beginConfirm();
+    mode = UI::Mode::Co2Calibration;
+  }
+  const bool isBrightnessItem = s_menuItem == UI::MenuMode::LedBrightDay ||
+                                s_menuItem == UI::MenuMode::LedBrightNight ||
                                 s_menuItem == UI::MenuMode::LcdBrightDay || s_menuItem == UI::MenuMode::LcdBrightNight;
   if (isBrightnessItem) {
     mode = UI::Mode::Brightness;
@@ -386,6 +392,9 @@ static uint8_t getScreenItem(UI::Mode mode, const ClockSettingsMenu::ClockSettin
     break;
   case UI::Mode::ResetSettings:
     item = view.isResetYes ? 1U : 0U;
+    break;
+  case UI::Mode::Co2Calibration:
+    item = static_cast<uint8_t>(Co2Calibration::getState());
     break;
   default:
     break;

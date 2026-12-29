@@ -2,6 +2,14 @@
 
 #include <stdint.h>
 
+namespace Utils {
+
+/// Выводит на LCD выбранный ответ «ДА» или «НЕТ».
+/// @param isYes true для «ДА», false для «НЕТ».
+void drawYesNo(bool isYes);
+
+}  // namespace Utils
+
 // Макрос для подсчёта элементов массива
 #define COUNT_OF(x) (sizeof(x) / sizeof((x)[0]))
 

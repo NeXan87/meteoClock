@@ -72,6 +72,12 @@
 #define MHZ_WARMUP_TIME_MS      (10UL * 60UL * 1000UL)  // время прогрева MH-Z19, пока не истекло, getCO2() даёт -1
 #define MHZ_WARMUP_ANIM_STEP_MS 200                     // период смены кадра анимации прогрева CO2 на экране
 
+// ================= CO2 CALIBRATION =================
+
+#define CO2_CALIBRATION_DURATION_MS (30UL * 60UL * 1000UL)  // длительность временной автокалибровки ABC
+#define CO2_CALIBRATION_MIN_PPM     400                     // нижняя граница рабочего диапазона датчика
+#define CO2_CALIBRATION_MAX_PPM     5000                    // верхняя граница рабочего диапазона датчика
+
 // ================= BME280 =================
 
 #define BME280_I2C_ADDRESS               0x76       // адрес датчика (0x76 или 0x77)

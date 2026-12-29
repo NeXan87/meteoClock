@@ -3,6 +3,7 @@
 #include <Arduino.h>
 
 #include "config.h"
+#include "display/co2_calibration/co2_calibration.h"
 #include "display/time_set/time_set.h"
 #include "drivers/button/button.h"
 #include "drivers/lcd/lcd.h"
@@ -13,6 +14,7 @@
 #include "drivers/rtc/rtc.h"
 #include "logic/settings_state/settings_state.h"
 #include "ui/clock_settings/clock_settings.h"
+#include "ui/co2_calibration/co2_calibration.h"
 #include "ui/display_mode/display_mode.h"
 #include "ui/time_set/time_set.h"
 
@@ -20,6 +22,15 @@ namespace UI {
 
 static Mode mode = Mode::Clock;
 static bool timeSetBlinkState = false;
+static unsigned long s_lastCalibrationDrawMs = 0;
+
+static void drawCo2Calibration() {
+  const Co2Calibration::State state = Co2Calibration::getState();
+  const int co2 = Co2Calibration::getCO2();
+  const uint16_t remainingSeconds = Co2Calibration::getRemainingSeconds();
+  const uint8_t warmupPosition = Co2Calibration::getWarmupPosition();
+  Co2CalibrationDisplay::drawStatus(state, co2, remainingSeconds, warmupPosition);
+}
 
 static TimeSetDisplay::Field getTimeSetDisplayField(TimeSet::Field field) {
   switch (field) {
@@ -43,6 +54,42 @@ uint8_t currentMode() {
 
 void update() {
   const Button::Event event = Button::getEvent();
+
+  if (mode == Mode::Co2Calibration) {
+    if (Co2Calibration::getState() == Co2Calibration::State::IDLE) {
+      if (event == Button::Event::SINGLE) {
+        Co2Calibration::toggleConfirm();
+        Co2CalibrationDisplay::drawConfirm(Co2Calibration::isConfirmYes());
+      } else if (event == Button::Event::HOLD) {
+        if (Co2Calibration::isConfirmYes()) {
+          Co2Calibration::start();
+          LCD::clear();
+          drawCo2Calibration();
+          s_lastCalibrationDrawMs = 0;
+        } else {
+          mode = Mode::Menu;
+          ClockSettings::draw(mode);
+        }
+      }
+      return;
+    }
+
+    if (event == Button::Event::HOLD) {
+      Co2Calibration::cancel();
+      mode = Mode::Clock;
+      LCD::clear();
+      MainDisplay::resetState();
+      return;
+    }
+
+    Co2Calibration::update();
+    const unsigned long now = millis();
+    if (now - s_lastCalibrationDrawMs >= MHZ_WARMUP_ANIM_STEP_MS || event != Button::Event::NONE) {
+      drawCo2Calibration();
+      s_lastCalibrationDrawMs = now;
+    }
+    return;
+  }
 
   if (mode == Mode::TimeSet) {
     if (!TimeSet::isTimeSetActive()) {
@@ -136,6 +183,14 @@ void update() {
       TimeSetDisplay::draw(hours, minutes, date, displayField, timeSetBlinkState);
     } else if (mode <= Mode::GraphRainDay) {
       PlotDisplay::redrawPlotDisplay(mode, SettingsState::getMaxOnData());
+    } else if (mode == Mode::Co2Calibration) {
+      if (Co2Calibration::getState() == Co2Calibration::State::IDLE) {
+        Co2CalibrationDisplay::drawConfirm(Co2Calibration::isConfirmYes());
+      } else {
+        LCD::clear();
+        drawCo2Calibration();
+        s_lastCalibrationDrawMs = millis();
+      }
     } else {
       ClockSettings::draw(mode);
     }

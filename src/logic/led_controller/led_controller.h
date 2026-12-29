@@ -20,6 +20,13 @@ enum class AlertStatus : uint8_t {
   Blinking = 3   ///< Состояние мигания.
 };
 
+/// Цвет принудительного мигания во время калибровки CO2.
+enum class CalibrationColor : uint8_t {
+  Red,    ///< Идёт автокалибровка.
+  Green,  ///< Калибровка завершена.
+  Blue    ///< Датчик прогревается.
+};
+
 /// Рассчитывает и применяет цвет LED; вызывать в основном цикле loop().
 void update();
 
@@ -47,5 +54,12 @@ AlertStatus getAlertStatus();
 /// @param g Зелёный канал (0–255).
 /// @param b Синий канал (0–255).
 void setColor(uint8_t r, uint8_t g, uint8_t b);
+
+/// Включает принудительное плавное мигание выбранным цветом.
+/// @param color Цвет индикации.
+void setCalibrationBlink(CalibrationColor color);
+
+/// Выключает режим калибровки и возвращает штатную индикацию.
+void stopCalibrationBlink();
 
 }  // namespace LEDController
