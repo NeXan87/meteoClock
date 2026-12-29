@@ -14,7 +14,6 @@ namespace ClockSettingsScreens {
 namespace Graphs = ClockSettingsGraphs;
 namespace {
 
-
 // === ПРОВЕРКИ ПУНКТОВ ===
 
 bool isNightItem(UI::MenuMode menuItem) {
@@ -104,15 +103,22 @@ void drawDayNightLabel(UI::MenuMode menuItem) {
 }
 
 // «СБРОС»
-void drawResetWord() {
-  LCD::printF("C");
-  LCD::write(RUS::B);
-  LCD::printF("POC");
+void drawResetWord(bool isFirst) {
+  if (isFirst) {
+    LCD::printF("C");
+    LCD::write(RUS::B);
+    LCD::printF("POC");
+  } else {
+    LCD::printF("HACTPO");
+    LCD::write(RUS::J);
+    LCD::printF("K");
+    LCD::write(RUS::I);
+  }
 }
 
 // «СБРОС НАСТРОЕК»
 void drawResetSettingsLabel() {
-  drawResetWord();
+  drawResetWord(true);
   LCD::printF(" HACTPOEK");
 }
 
@@ -205,10 +211,8 @@ void drawMenuScreen(const ClockSettingsView& view) {
   const bool isGraphItem = Graphs::isGraphMenuItem(view.menuItem);
 
   LCD::setCursor(0, 0);
-  LCD::printF("HACTPO");
-  LCD::write(RUS::J);
-  LCD::printF("K");
-  LCD::write(RUS::I);
+  drawResetWord(false);
+
   if (isGraphItem) {
     LCD::printF(" ");
   } else {
@@ -226,17 +230,18 @@ void drawMenuScreen(const ClockSettingsView& view) {
 // Экран подтверждения сброса «СБРОС НАСТРОЕК? / СБРОСИТЬ? ДА|НЕТ».
 void drawResetConfirm(const ClockSettingsView& view) {
   LCD::setCursor(0, 0);
-  drawResetSettingsLabel();
+  drawResetWord(true);
+  LCD::write(RUS::I);
+  LCD::printF("T");
+  LCD::write(RUS::sft);
+  LCD::printF(" ");
+  drawResetWord(false);
   LCD::printF("?");
 
   LCD::setCursor(0, 1);
-  // «СБРОСИТЬ?»
-  drawResetWord();
-  LCD::printF("I");
-  LCD::write(RUS::sft);
-  LCD::printF("T? ");
   if (view.isResetYes) {
-    LCD::printF("DA");
+    LCD::write(RUS::D);
+    LCD::printF("A");
   } else {
     LCD::printF("HET");
   }
