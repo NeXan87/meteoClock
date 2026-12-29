@@ -16,13 +16,3 @@ uint8_t transitionValue(uint8_t start, uint8_t target, unsigned long startMs, un
   }
   return target;
 }
-
-int clamp(int value, int min, int max) {
-  if (value > max) {
-    value = max;
-  }
-  if (value < min) {
-    value = min;
-  }
-  return value;
-}
