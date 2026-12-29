@@ -6,7 +6,7 @@
 
 namespace ClockDisplay {
 
-static uint8_t s_previousHours = 255;   // 255 — ещё не отрисовывалось
+static uint8_t s_previousHours = 255;    // 255 — ещё не отрисовывалось
 static uint8_t s_previousMinutes = 255;  // 255 — ещё не отрисовывалось
 static uint8_t s_previousMode = 255;
 static bool s_isPreviousBigDigits = false;
@@ -30,7 +30,7 @@ void draw(uint8_t hours, uint8_t minutes, UI::MainDisplayMode mode, bool isBigDi
         DisplayDigits::draw(minutes % 10, 12, 0, isBigDigits);
       }
     } else {
-      LCD::setCursor(LCD_PLOT_COLUMN, 3);
+      LCD::setCursor(LCD_PLOT_COLUMN, isBigDigits ? 3 : 0);
       if (hours / 10 == 0) {
         LCD::printF("0");
       }

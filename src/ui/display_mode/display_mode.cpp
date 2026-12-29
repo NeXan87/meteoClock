@@ -4,23 +4,34 @@
 #include "drivers/mhz19/mhz19.h"
 #include "logic/settings_state/settings_state.h"
 
+namespace {
+UI::MainDisplayMode nextMode(UI::MainDisplayMode mode) {
+  switch (mode) {
+  case UI::MainDisplayMode::Time:
+    return UI::MainDisplayMode::Temperature;
+  case UI::MainDisplayMode::Temperature:
+    return UI::MainDisplayMode::Humidity;
+  case UI::MainDisplayMode::Humidity:
+    return UI::MainDisplayMode::Pressure;
+  case UI::MainDisplayMode::Pressure:
+    return UI::MainDisplayMode::CO2;
+  default:
+    return UI::MainDisplayMode::Time;
+  }
+}
+}  // namespace
+
 void DisplayMode::cycleMainDisplayMode() {
   const UI::MainDisplayMode currentDisplayMode = SettingsState::getMainDisplayMode();
-  const bool isLastSensorMode = currentDisplayMode >= UI::MainDisplayMode::Humidity;
-  UI::MainDisplayMode nextDisplayMode =
-      isLastSensorMode ? UI::MainDisplayMode::Time
-                       : static_cast<UI::MainDisplayMode>(static_cast<uint8_t>(currentDisplayMode) + 1U);
+  UI::MainDisplayMode nextDisplayMode = nextMode(currentDisplayMode);
 #if (CO2_SENSOR == 1)
   const int co2Value = MHZ19::getCO2();
 #else
   const int co2Value = -1;
 #endif
   const bool isCo2Unavailable = co2Value < 0;
-  while (isCo2Unavailable && nextDisplayMode == UI::MainDisplayMode::CO2) {
-    const bool isNextLastSensorMode = nextDisplayMode >= UI::MainDisplayMode::Humidity;
-    nextDisplayMode = isNextLastSensorMode
-                          ? UI::MainDisplayMode::Time
-                          : static_cast<UI::MainDisplayMode>(static_cast<uint8_t>(nextDisplayMode) + 1U);
+  if (isCo2Unavailable && nextDisplayMode == UI::MainDisplayMode::CO2) {
+    nextDisplayMode = UI::MainDisplayMode::Time;
   }
   SettingsState::setMainDisplayMode(nextDisplayMode);
 }

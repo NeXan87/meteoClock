@@ -57,7 +57,7 @@ void draw(UI::MainDisplayMode mode, bool isBigDigits, uint8_t seconds) {
       LCD::write(dotCode);
     } else {
       const byte compactDotCode = isOnState ? LCD_CHAR_COLON : LCD_CHAR_SPACE;
-      LCD::setCursor(LCD_PLOT_COLUMN + 2, 3);
+      LCD::setCursor(LCD_PLOT_COLUMN + 2, isBigDigits ? 3 : 0);
       LCD::write(compactDotCode);
     }
   }

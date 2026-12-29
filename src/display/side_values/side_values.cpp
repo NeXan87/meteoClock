@@ -82,8 +82,8 @@ void printCo2(int co2, uint8_t warmupPosition) {
 }
 
 // Компактное поле CO2 одинаково для больших и малых часов.
-void printPlotCo2(int co2, uint8_t warmupPosition) {
-  LCD::setCursor(LCD_PLOT_COLUMN, 2);
+void printPlotCo2(int co2, uint8_t warmupPosition, uint8_t row = 2) {
+  LCD::setCursor(LCD_PLOT_COLUMN, row);
   if (co2 < 0) {
     LCD::printF(" ");
     printCo2(co2, warmupPosition);
@@ -93,6 +93,14 @@ void printPlotCo2(int co2, uint8_t warmupPosition) {
   }
 }
 #endif
+
+void printBigPlotCo2(int co2, uint8_t warmupPosition) {
+  printPlotCo2(co2, warmupPosition);
+  if (co2 >= 0) {
+    LCD::setCursor(LCD_PLOT_COLUMN + LCD_PLOT_FIELD_WIDTH, 3);
+    LCD::printF("p");
+  }
+}
 
 void printPlotPressure(int pressure, uint8_t row, bool isReady) {
   printPlotNumber(pressure, row, isReady);
@@ -111,6 +119,12 @@ void printRain(uint8_t rain, bool isReady) {
     LCD::printF("--");
   }
   LCD::printF("%");
+}
+
+// Убираем хвост старого процента, не затрагивая правое поле давления/CO2.
+void clearRainTail(uint8_t rain, bool isReady) {
+  const uint8_t valueWidth = isReady ? DisplayTextUtils::getNumberWidth(rain) : 2;
+  DisplayTextUtils::clearRowRange(9 + valueWidth, 11, 3);
 }
 
 void drawSmallTime(int temperature, uint8_t humidity, int pressure, int co2, uint8_t rain, uint8_t warmupPosition,
@@ -145,46 +159,38 @@ void drawSmallTime(int temperature, uint8_t humidity, int pressure, int co2, uin
   }
 }
 
-// На остальных экранах малые часы и точки секунд занимают правую часть строки 4.
+// Две верхние строки: выбранный показатель слева, часы справа в строке 0.
 void drawSmallSensor(int16_t deciTemperature, uint8_t humidity, int pressure, int co2, uint8_t rain,
-                     uint8_t warmupPosition, UI::MainDisplayMode mode, bool isReady) {
+                     uint8_t warmupPosition, UI::MainDisplayMode mode, bool isReady, const RTC::CalendarDate& date) {
   const int temperature = roundToWholeDegrees(deciTemperature);
-  DisplayTextUtils::clearRowRange(0, LCD_COLS - 1, 0);
-  DisplayTextUtils::clearRowRange(0, LCD_COLS - 1, 1);
-  DisplayTextUtils::clearRowRange(0, LCD_PLOT_COLUMN - 1, 2);
-  DisplayTextUtils::clearRowRange(0, LCD_PLOT_COLUMN - 1, 3);
-  uint8_t column = 0;
+  // Выбранный показатель занимает верхние две строки слева; остальные — правую колонку.
   if (mode == UI::MainDisplayMode::Temperature) {
     ValueScreens::drawTemperature(deciTemperature, false);
   } else {
-    LCD::setCursor(column, 2);
-    if (isReady) {
-      LCD::printInt(temperature);
-    } else {
-      LCD::printF("--");
-    }
-    LCD::write(LCD_DEGREE_CHAR);
+    printPlotTemperature(temperature, 1, isReady);
   }
-  column = static_cast<uint8_t>(DisplayTextUtils::getNumberWidth(temperature) + 1 + LCD_VALUE_GAP_COLUMNS);
   if (mode == UI::MainDisplayMode::Humidity) {
     ValueScreens::drawHumidity(humidity, false);
   } else {
-    LCD::setCursor(column, 2);
-    if (isReady) {
-      LCD::printInt(humidity);
+    const uint8_t row = mode == UI::MainDisplayMode::Temperature ? 1 : 2;
+    if (mode == UI::MainDisplayMode::Temperature) {
+      printPlotHumidity(humidity, isReady);
     } else {
-      LCD::printF("--");
+      printPlotNumber(humidity, row, isReady);
+      LCD::printF("%");
     }
-    LCD::printF("%");
   }
-  column = static_cast<uint8_t>(column + DisplayTextUtils::getNumberWidth(humidity) + 1 + LCD_VALUE_GAP_COLUMNS);
 #if (CO2_SENSOR == 1)
   if (mode == UI::MainDisplayMode::CO2) {
-    const bool isWarmup = co2 < 0;
-    ValueScreens::drawCo2(co2, isWarmup, warmupPosition, false);
+    if (co2 >= 0) {
+      ValueScreens::drawCo2(co2, false, warmupPosition, false);
+    } else {
+      LCD::setCursor(0, 0);
+      printCo2(co2, warmupPosition);
+    }
   } else {
-    LCD::setCursor(column, 2);
-    printCo2(co2, warmupPosition);
+    const uint8_t row = mode == UI::MainDisplayMode::Pressure ? 3 : 2;
+    printPlotCo2(co2, warmupPosition, row);
   }
 #else
   (void)co2;
@@ -193,54 +199,61 @@ void drawSmallSensor(int16_t deciTemperature, uint8_t humidity, int pressure, in
   if (mode == UI::MainDisplayMode::Pressure) {
     ValueScreens::drawPressure(pressure, false);
   } else {
-    LCD::setCursor(0, 3);
-    if (isReady) {
-      LCD::printInt(pressure);
-    } else {
-      LCD::printF("--");
-    }
-    LCD::printF("mm");
+    printPlotPressure(pressure, 3, isReady);
   }
-  const uint8_t rainWidth = static_cast<uint8_t>((isReady ? DisplayTextUtils::getNumberWidth(rain) : 2) + 9);
-  LCD::setCursor(static_cast<uint8_t>(LCD_PLOT_COLUMN - rainWidth), 3);
+  drawDate(date);
+  LCD::setCursor(0, 3);
   printRain(rain, isReady);
+  clearRainTail(rain, isReady);
 }
 
 void drawBig(int16_t deciTemperature, uint8_t humidity, int pressure, int co2, uint8_t warmupPosition,
-             UI::MainDisplayMode mode, bool isReady) {
+             UI::MainDisplayMode mode, bool isReady, bool isForceRedraw) {
   const int temperature = roundToWholeDegrees(deciTemperature);
-  if (mode == UI::MainDisplayMode::Temperature) {
-    ValueScreens::drawTemperature(deciTemperature, true);
-  } else {
-    const uint8_t row = mode == UI::MainDisplayMode::CO2 ? 2 : 0;
-    printPlotTemperature(temperature, row, isReady);
+  const bool isReadyChanged = isReady != s_previousState.isReady;
+  if (isForceRedraw || isReadyChanged || deciTemperature != s_previousState.temperature) {
+    if (mode == UI::MainDisplayMode::Temperature) {
+      ValueScreens::drawTemperature(deciTemperature, true);
+    } else {
+      const uint8_t row = mode == UI::MainDisplayMode::CO2 ? 2 : 0;
+      printPlotTemperature(temperature, row, isReady);
+    }
   }
-  if (mode == UI::MainDisplayMode::Humidity) {
-    ValueScreens::drawHumidity(humidity, true);
-  } else {
-    printPlotHumidity(humidity, isReady);
+  if (isForceRedraw || isReadyChanged || humidity != s_previousState.humidity) {
+    if (mode == UI::MainDisplayMode::Humidity) {
+      ValueScreens::drawHumidity(humidity, true);
+    } else {
+      printPlotHumidity(humidity, isReady);
+    }
   }
 #if (CO2_SENSOR == 1)
-  if (mode == UI::MainDisplayMode::CO2) {
-    const bool isWarmup = co2 < 0;
-    ValueScreens::drawCo2(co2, isWarmup, warmupPosition, true);
-  } else {
-    printPlotCo2(co2, warmupPosition);
+  const bool isWarmup = co2 < 0;
+  const bool isWarmupFrameChanged = isWarmup && warmupPosition != s_previousState.warmupPosition;
+  if (isForceRedraw || co2 != s_previousState.co2 || isWarmupFrameChanged) {
+    if (mode == UI::MainDisplayMode::CO2) {
+      ValueScreens::drawCo2(co2, isWarmup, warmupPosition, true);
+    } else {
+      printBigPlotCo2(co2, warmupPosition);
+    }
   }
 #else
   (void)co2;
   (void)warmupPosition;
 #endif
-  if (mode == UI::MainDisplayMode::Pressure) {
-    ValueScreens::drawPressure(pressure, true);
-  } else if (mode != UI::MainDisplayMode::CO2) {
-    uint8_t row = 3;
-    if (mode == UI::MainDisplayMode::Humidity) {
-      row = 1;
-    } else if (mode == UI::MainDisplayMode::Temperature) {
-      row = 0;
+  if (isForceRedraw || isReadyChanged || pressure != s_previousState.pressure) {
+    if (mode == UI::MainDisplayMode::Pressure) {
+      ValueScreens::drawPressure(pressure, true);
+    } else if (mode != UI::MainDisplayMode::CO2) {
+      uint8_t row = 3;
+      if (mode == UI::MainDisplayMode::Humidity) {
+        row = 1;
+      } else if (mode == UI::MainDisplayMode::Temperature) {
+        row = 0;
+      }
+      printPlotNumber(pressure, row, isReady);
+      LCD::setCursor(LCD_PLOT_COLUMN + LCD_PLOT_FIELD_WIDTH, 3);
+      LCD::printF("m");
     }
-    printPlotPressure(pressure, row, isReady);
   }
 }
 }  // namespace
@@ -256,7 +269,7 @@ void draw(int16_t temperature, uint8_t humidity, int pressure, int co2, uint8_t 
   const uint8_t warmupPosition = ValueScreens::co2WarmupPosition();
   RTC::CalendarDate date = {};
   bool isDateChanged = false;
-  if (!isBigDigits && mode == UI::MainDisplayMode::Time) {
+  if (!isBigDigits) {
     if (RTC::isReady()) {
       date = RTC::getDate();
     }
@@ -269,18 +282,15 @@ void draw(int16_t temperature, uint8_t humidity, int pressure, int co2, uint8_t 
                             temperature == s_previousState.temperature && humidity == s_previousState.humidity &&
                             pressure == s_previousState.pressure && rain == s_previousState.rain &&
                             isReady == s_previousState.isReady;
-  if (!isBigDigits && mode != UI::MainDisplayMode::Time && isWarmupOnly) {
+  if (!isBigDigits && mode != UI::MainDisplayMode::Time && !isDateChanged && isWarmupOnly) {
     if (warmupPosition != s_previousState.warmupPosition) {
       if (mode == UI::MainDisplayMode::CO2) {
-        LCD::setCursor(LCD_COLS - CO2_WARMUP_DIGITS, 0);
+        LCD::setCursor(0, 0);
+        printCo2(co2, warmupPosition);
       } else {
-        const int roundedTemperature = roundToWholeDegrees(temperature);
-        const uint8_t column =
-            static_cast<uint8_t>(DisplayTextUtils::getNumberWidth(roundedTemperature) + 1 + LCD_VALUE_GAP_COLUMNS +
-                                 DisplayTextUtils::getNumberWidth(humidity) + 1 + LCD_VALUE_GAP_COLUMNS);
-        LCD::setCursor(column, 2);
+        const uint8_t row = mode == UI::MainDisplayMode::Pressure ? 3 : 2;
+        printPlotCo2(co2, warmupPosition, row);
       }
-      printCo2(co2, warmupPosition);
       s_previousState.co2 = static_cast<int16_t>(co2);
       s_previousState.warmupPosition = warmupPosition;
     }
@@ -301,12 +311,12 @@ void draw(int16_t temperature, uint8_t humidity, int pressure, int co2, uint8_t 
   }
   const int roundedTemperature = roundToWholeDegrees(temperature);
   if (isBigDigits) {
-    drawBig(temperature, humidity, pressure, co2, warmupPosition, mode, isReady);
+    drawBig(temperature, humidity, pressure, co2, warmupPosition, mode, isReady, isForceRedraw);
   } else if (mode == UI::MainDisplayMode::Time) {
     drawSmallTime(roundedTemperature, humidity, pressure, co2, rain, warmupPosition, isReady, isForceRedraw, date,
                   isDateChanged);
   } else {
-    drawSmallSensor(temperature, humidity, pressure, co2, rain, warmupPosition, mode, isReady);
+    drawSmallSensor(temperature, humidity, pressure, co2, rain, warmupPosition, mode, isReady, date);
   }
   s_previousState.temperature = temperature;
   s_previousState.humidity = humidity;

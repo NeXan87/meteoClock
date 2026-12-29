@@ -61,35 +61,109 @@ void drawTemperature(int16_t deciTemperature, bool isBigDigits) {
   }
   const int temperature = deciTemperature / 10;  // целая часть, усечение к нулю — как раньше с float
   const int tens = temperature / 10;
-  DisplayDigits::draw(tens == 0 ? DisplayDigits::DIGIT_EMPTY : tens, 0, 0, isBigDigits);
-  DisplayDigits::draw(temperature % 10, 4, 0, isBigDigits);
-  DisplayDigits::draw(deciTemperature % 10, 9, 0, isBigDigits);
-  LCD::setCursor(7, static_cast<uint8_t>(isBigDigits ? 3 : 1));
+  const bool hasTens = temperature >= 10 || temperature <= -10;
+  uint8_t unitsColumn = 0;
+  uint8_t decimalColumn = 3;
+  uint8_t tenthsColumn = 5;
+  uint8_t degreeColumn = 9;
+  if (hasTens) {
+    unitsColumn = 4;
+    decimalColumn = 7;
+    tenthsColumn = 9;
+    degreeColumn = 13;
+  }
+  DisplayDigits::draw(hasTens ? tens : DisplayDigits::DIGIT_EMPTY, 0, 0, isBigDigits);
+  DisplayDigits::draw(temperature % 10, unitsColumn, 0, isBigDigits);
+  DisplayDigits::draw(deciTemperature % 10, tenthsColumn, 0, isBigDigits);
+  uint8_t decimalRow = 1;
+  if (isBigDigits) {
+    decimalRow = 3;
+  }
+  LCD::setCursor(decimalColumn, decimalRow);
   LCD::write(isBigDigits ? LCD_CHAR_DECIMAL_BIG : LCD_CHAR_DOT);
-  LCD::setCursor(13, 0);
+  uint8_t degreeColumnToDraw = degreeColumn;
+  if (isBigDigits) {
+    degreeColumnToDraw = 13;
+  }
+  LCD::setCursor(degreeColumnToDraw, 0);
   LCD::write(LCD_DEGREE_CHAR);
+  if (!isBigDigits) {
+    DisplayTextUtils::clearRowRange(degreeColumn + 1, 13, 0);
+  }
 }
 
 void drawHumidity(int humidity, bool isBigDigits) {
+  if (!isBigDigits) {
+    if (!BME280::isReady()) {
+      DisplayTextUtils::clearRowRange(0, 13, 0);
+      DisplayTextUtils::clearRowRange(0, 13, 1);
+      LCD::setCursor(0, 0);
+      LCD::printF("--");
+      return;
+    }
+    uint8_t column = 0;
+    if (humidity >= 100) {
+      DisplayDigits::draw(humidity / 100, column, 0, false);
+      column += 4;
+    }
+    if (humidity >= 10) {
+      DisplayDigits::draw((humidity / 10) % 10, column, 0, false);
+      column += 4;
+    }
+    DisplayDigits::draw(humidity % 10, column, 0, false);
+    column += 4;
+    LCD::setCursor(column, 0);
+    LCD::write(LCD_DEGREE_CHAR);
+    LCD::write(LCD_CHAR_SMALL_DIAGONAL_UP);
+    LCD::setCursor(column, 1);
+    LCD::write(LCD_CHAR_SMALL_DIAGONAL_DOWN);
+    LCD::write(LCD_DEGREE_CHAR);
+    // Удаляем хвост, если число стало короче.
+    DisplayTextUtils::clearRowRange(column + 2, 13, 0);
+    DisplayTextUtils::clearRowRange(column + 2, 13, 1);
+    return;
+  }
   if (!BME280::isReady()) {
     // Датчик BME280 не отвечает: статичные прочерки в разрядах, без анимации и знака %.
     printFailureDashes(VALUE_DASH_COLUMNS, sizeof(VALUE_DASH_COLUMNS), isBigDigits);
     return;
   }
-  DisplayDigits::draw(humidity / 100 == 0 ? DisplayDigits::DIGIT_EMPTY : humidity / 100, 0, 0, isBigDigits);
-  DisplayDigits::draw((humidity % 100) / 10 == 0 ? 0 : humidity / 10, 4, 0, isBigDigits);
-  DisplayDigits::draw(humidity % 10, 8, 0, isBigDigits);
   if (isBigDigits) {
+    const bool isThreeDigits = humidity >= 100;
+    const uint8_t tensColumn = isThreeDigits ? 4 : 0;
+    const uint8_t unitsColumn = isThreeDigits ? 8 : 4;
+    if (isThreeDigits) {
+      DisplayDigits::draw(humidity / 100, 0, 0, true);
+    }
+    DisplayDigits::draw((humidity / 10) % 10, tensColumn, 0, true);
+    DisplayDigits::draw(humidity % 10, unitsColumn, 0, true);
     // Знак % крупным шрифтом: градус, диагонали, снова градус.
-    LCD::setCursor(12, 1);
+    LCD::setCursor(static_cast<uint8_t>(unitsColumn + 4), 1);
     LCD::write(LCD_DEGREE_CHAR);
     LCD::write(LCD_CHAR_DIAGONAL_UP);
-    LCD::setCursor(12, 2);
+    LCD::setCursor(static_cast<uint8_t>(unitsColumn + 4), 2);
     LCD::write(LCD_CHAR_DIAGONAL_DOWN);
     LCD::write(LCD_DEGREE_CHAR);
   } else {
-    LCD::setCursor(12, 1);
-    LCD::printF("%");
+    DisplayDigits::draw(humidity / 100 == 0 ? DisplayDigits::DIGIT_EMPTY : humidity / 100, 0, 0, false);
+    DisplayDigits::draw((humidity % 100) / 10 == 0 ? 0 : humidity / 10, 4, 0, false);
+    DisplayDigits::draw(humidity % 10, 8, 0, false);
+    // Тот же знак %, сжатый до двух строк малых цифр.
+    uint8_t percentColumn = 4;
+    if (humidity >= 10) {
+      percentColumn = 8;
+    }
+    if (humidity >= 100) {
+      percentColumn = 12;
+    }
+    LCD::setCursor(percentColumn, 0);
+    LCD::write(LCD_DEGREE_CHAR);
+    LCD::write(LCD_CHAR_SMALL_DIAGONAL_UP);
+    LCD::setCursor(percentColumn, 1);
+    LCD::write(LCD_CHAR_SMALL_DIAGONAL_DOWN);
+    LCD::write(LCD_DEGREE_CHAR);
+    DisplayTextUtils::clearRowRange(percentColumn + 2, 13, 0);
+    DisplayTextUtils::clearRowRange(percentColumn + 2, 13, 1);
   }
 }
 
@@ -113,22 +187,41 @@ void drawCo2(int co2, bool isWarmup, uint8_t warmupPosition, bool isBigDigits) {
     DisplayDigits::draw((co2 % 1000) / 100, 4, 0, isBigDigits);
     DisplayDigits::draw((co2 % 100) / 10, 8, 0, isBigDigits);
     DisplayDigits::draw(co2 % 10, 12, 0, isBigDigits);
-    LCD::setCursor(LCD_PLOT_COLUMN, 0);
-    LCD::printF("ppm");
+    if (!isBigDigits) {
+      const uint8_t digitCount = co2 >= 1000 ? 4 : 3;
+      LCD::setCursor(static_cast<uint8_t>(digitCount * 4), 1);
+      LCD::printF("p");
+    }
   }
 }
 
 void drawPressure(int pressure, bool isBigDigits) {
+  uint8_t digitCount = 1;
+  if (pressure >= 10) {
+    digitCount = 2;
+  }
+  if (pressure >= 100) {
+    digitCount = 3;
+  }
+  if (pressure >= 1000) {
+    digitCount = 4;
+  }
+
   if (!BME280::isReady()) {
-    // Датчик BME280 не отвечает: статичные прочерки в разрядах, без анимации и единиц.
+    // Датчик BME280 не отвечает: статичные прочерки без единицы измерения.
     printFailureDashes(VALUE_DASH_COLUMNS, sizeof(VALUE_DASH_COLUMNS), isBigDigits);
     return;
   }
   DisplayDigits::draw((pressure % 1000) / 100, 0, 0, isBigDigits);
   DisplayDigits::draw((pressure % 100) / 10, 4, 0, isBigDigits);
   DisplayDigits::draw(pressure % 10, 8, 0, isBigDigits);
-  LCD::setCursor(11, static_cast<uint8_t>(isBigDigits ? 3 : 1));
-  LCD::printF("mm");
+  if (isBigDigits) {
+    LCD::setCursor(static_cast<uint8_t>(digitCount * 4), 3);
+    LCD::printF("m");
+  } else {
+    LCD::setCursor(static_cast<uint8_t>(digitCount * 4), 1);
+    LCD::printF("m");
+  }
 }
 
 }  // namespace ValueScreens
