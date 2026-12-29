@@ -68,6 +68,7 @@ void update() {
           s_lastCalibrationDrawMs = 0;
         } else {
           mode = Mode::Menu;
+          LCD::clear();
           ClockSettings::draw(mode);
         }
       }
