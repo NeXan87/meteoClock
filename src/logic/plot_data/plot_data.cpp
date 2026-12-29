@@ -11,8 +11,8 @@
 
 namespace PlotData {
 
-static int8_t s_tempHour[PLOT_SAMPLES];
-static int8_t s_tempDay[PLOT_SAMPLES];
+static int16_t s_tempHour[PLOT_SAMPLES];
+static int16_t s_tempDay[PLOT_SAMPLES];
 static uint8_t s_humHour[PLOT_SAMPLES];
 static uint8_t s_humDay[PLOT_SAMPLES];
 static int16_t s_pressHour[PLOT_SAMPLES];
@@ -61,7 +61,7 @@ void update() {
 
     // Датчик BME280 не отвечает: значения не пишутся, в графиках остаются предыдущие.
     if (BME280::isReady()) {
-      s_tempHour[PLOT_SAMPLES - 1] = static_cast<int8_t>(BME280::getTemp() / 10);
+      s_tempHour[PLOT_SAMPLES - 1] = static_cast<int16_t>(BME280::getTemp() / 10);
       s_humHour[PLOT_SAMPLES - 1] = BME280::getHumidity();
       s_pressHour[PLOT_SAMPLES - 1] = BME280::getPresMmHg();
     }
@@ -94,7 +94,7 @@ void update() {
       s_pressDay[i] = s_pressDay[i + 1];
       s_co2Day[i] = s_co2Day[i + 1];
     }
-    s_tempDay[PLOT_SAMPLES - 1] = static_cast<int8_t>(averageTemp);
+    s_tempDay[PLOT_SAMPLES - 1] = static_cast<int16_t>(averageTemp);
     s_humDay[PLOT_SAMPLES - 1] = static_cast<uint8_t>(averageHumidity);
     s_pressDay[PLOT_SAMPLES - 1] = static_cast<int16_t>(averagePressure);
     s_co2Day[PLOT_SAMPLES - 1] = static_cast<int16_t>(averageCO2);
@@ -103,7 +103,7 @@ void update() {
     for (byte i = 0; i < PLOT_SAMPLES - 1; i++) {
       s_rainDay[i] = s_rainDay[i + 1];
     }
-    if (BME280::isReady()) {
+    if (RainForecast::isForecastReady()) {
       const int rainForecast = RainForecast::getRainForecast();
       s_rainDay[PLOT_SAMPLES - 1] = static_cast<uint8_t>(rainForecast);
     }
@@ -113,9 +113,9 @@ void update() {
 PlotDataView getPlotData(PlotSeries series) {
   switch (series) {
   case PlotSeries::TEMP_HOUR:
-    return {s_tempHour, PlotValueType::INT8};
+    return {s_tempHour, PlotValueType::INT16};
   case PlotSeries::TEMP_DAY:
-    return {s_tempDay, PlotValueType::INT8};
+    return {s_tempDay, PlotValueType::INT16};
   case PlotSeries::HUM_HOUR:
     return {s_humHour, PlotValueType::UINT8};
   case PlotSeries::HUM_DAY:

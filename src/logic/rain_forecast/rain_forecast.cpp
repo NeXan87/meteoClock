@@ -44,6 +44,7 @@ static byte s_sampleCount = 0;
 static uint32_t s_pressureHistory[RAIN_FORECAST_HISTORY_COUNT];  // точки тренда, Па над ур. моря
 static uint8_t s_historyCount = 0;
 static int s_rainForecast = 0;
+static bool s_isForecastReady = false;
 static int s_altitude = ALTITUDE_DEFAULT;  // высота над уровнем моря, м
 
 // Приведение давления к уровню моря целочисленно:
@@ -150,6 +151,7 @@ void init() {
   s_nextSample = 0;
   s_sampleCount = 0;
   s_historyCount = 0;
+  s_isForecastReady = false;
 }
 
 void setAltitude(int meters) {
@@ -213,10 +215,15 @@ void update() {
   const uint8_t month = RTC::isReady() ? RTC::getDate().month : static_cast<uint8_t>(0);
   const uint16_t pressureHpa = static_cast<uint16_t>(seaLevelPressure / 100U);
   s_rainForecast = calcZambrettiPercent(pressureHpa, calculateTrend(), month);
+  s_isForecastReady = true;
 }
 
 int getRainForecast() {
   return s_rainForecast;
+}
+
+bool isForecastReady() {
+  return s_isForecastReady;
 }
 
 }  // namespace RainForecast
