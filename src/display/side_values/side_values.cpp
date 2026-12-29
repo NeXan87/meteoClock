@@ -250,9 +250,7 @@ void drawBig(int16_t deciTemperature, uint8_t humidity, int pressure, int co2, u
       } else if (mode == UI::MainDisplayMode::Temperature) {
         row = 0;
       }
-      printPlotNumber(pressure, row, isReady);
-      LCD::setCursor(LCD_PLOT_COLUMN + LCD_PLOT_FIELD_WIDTH, 3);
-      LCD::printF("m");
+      printPlotPressure(pressure, row, isReady);
     }
   }
 }

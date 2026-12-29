@@ -183,15 +183,20 @@ void drawCo2(int co2, bool isWarmup, uint8_t warmupPosition, bool isBigDigits) {
     LCD::setCursor(static_cast<uint8_t>(LCD_COLS - CO2_WARMUP_DIGITS), 0);
     printDashes(warmupColumns, CO2_WARMUP_DIGITS, true, warmupPosition);
   } else {
-    DisplayDigits::draw(co2 / 1000 == 0 ? 10 : co2 / 1000, 0, 0, isBigDigits);
-    DisplayDigits::draw((co2 % 1000) / 100, 4, 0, isBigDigits);
-    DisplayDigits::draw((co2 % 100) / 10, 8, 0, isBigDigits);
-    DisplayDigits::draw(co2 % 10, 12, 0, isBigDigits);
-    if (!isBigDigits) {
-      const uint8_t digitCount = co2 >= 1000 ? 4 : 3;
-      LCD::setCursor(static_cast<uint8_t>(digitCount * 4), 1);
-      LCD::printF("p");
+    const bool isFourDigits = co2 >= 1000;
+    uint8_t unitsColumn = 8;
+    if (isFourDigits) {
+      unitsColumn = 12;
+      DisplayDigits::draw(co2 / 1000, 0, 0, isBigDigits);
+      DisplayDigits::draw((co2 % 1000) / 100, 4, 0, isBigDigits);
+    } else {
+      DisplayDigits::draw(DisplayDigits::DIGIT_EMPTY, 12, 0, isBigDigits);
+      DisplayDigits::draw((co2 % 1000) / 100, 0, 0, isBigDigits);
     }
+    DisplayDigits::draw((co2 % 100) / 10, static_cast<uint8_t>(unitsColumn - 4), 0, isBigDigits);
+    DisplayDigits::draw(co2 % 10, unitsColumn, 0, isBigDigits);
+    LCD::setCursor(static_cast<uint8_t>(unitsColumn + 4), isBigDigits ? 3 : 1);
+    LCD::printF("p");
   }
 }
 
