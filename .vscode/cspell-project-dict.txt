@@ -101,7 +101,6 @@ retarrow
 rodata
 RTCLIB
 SEALEVELPRESSURE
-secondstime
 SETCGRAMADDR
 SETDDRAMADDR
 shtrih

@@ -117,11 +117,24 @@
 
 // ================= CLOCK =================
 
-#define CLOCK_TICK_INTERVAL_MS 1000  // период синхронизации времени с RTC
-#define RTC_RETRY_INTERVAL_MS  5000  // период повтора подключения при сбое связи с RTC
-#define RTC_HOURS_PER_DAY      24    // граница валидности часов, прочитанных из RTC
-#define RTC_MINUTES_PER_HOUR   60    // граница валидности минут, прочитанных из RTC
-#define RTC_SECONDS_PER_MINUTE 60    // граница валидности секунд, прочитанных из RTC
+#define CLOCK_TICK_INTERVAL_MS  1000  // период синхронизации времени с RTC
+#define RTC_RETRY_INTERVAL_MS   5000  // период повтора подключения при сбое связи с RTC
+#define RTC_I2C_ADDRESS         0x68  // адрес DS3231 на шине I2C
+#define RTC_REG_TIME            0x00  // регистр секунд — начало блока даты и времени
+#define RTC_REG_STATUS          0x0F  // регистр состояния
+#define RTC_TIME_REGISTER_COUNT 7     // число регистров в блоке даты и времени, байт
+#define RTC_STATUS_OSF_MASK     0x80  // бит OSF: осциллятор останавливался после потери питания
+#define RTC_HOURS_MODE_12_MASK  0x40  // бит 12-часового режима в регистре часов
+#define RTC_WEEKDAY_NONE        0     // запись в неиспользуемый регистр дня недели
+#define RTC_HOURS_PER_DAY       24    // граница валидности часов, прочитанных из RTC
+#define RTC_MINUTES_PER_HOUR    60    // граница валидности минут, прочитанных из RTC
+#define RTC_SECONDS_PER_MINUTE  60    // граница валидности секунд, прочитанных из RTC
+#define RTC_YEAR_BASE           2000  // база года: регистр DS3231 хранит две цифры от 2000
+#define RTC_YEAR_MAX            2099  // максимальный валидный год
+#define RTC_DAY_MIN             1     // минимальный валидный день месяца
+#define RTC_DAY_MAX             31    // максимальный валидный день месяца
+#define RTC_MONTH_MIN           1     // минимальный валидный месяц
+#define RTC_MONTH_MAX           12    // максимальный валидный месяц
 
 // ================= SECOND DOTS =================
 
