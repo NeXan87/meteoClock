@@ -49,18 +49,21 @@
 
 // ================= LCD =================
 
-#define BACKLIGHT             10    // пин управления подсветкой LCD (может быть PWM)
-#define DISPLAY_ADDR          0x27  // адрес I2C адаптера экрана
-#define LCD_COLS              20    // количество столбцов LCD
-#define LCD_ROWS              4     // количество строк LCD
-#define LCD_PLOT_COLUMN       15    // колонка, где рисуется указатель/правая область графика
-#define LCD_VALUE_COLUMN      16    // колонка, где выводятся числовые значения справа
-#define LCD_PRINTF_BUFFER     32    // размер буфера для форматированного вывода printf
-#define LCD_VALUE_GAP_COLUMNS 2     // зазор между показателями на малых часах в столбцах
-#define LCD_PLOT_FIELD_WIDTH  4     // ширина поля значения в области графика при крупных цифрах
-#define CO2_WARMUP_PHASES     6     // число фаз ping-pong анимации прогрева CO2 (0, 1, 2, 3, 2, 1)
-#define CO2_WARMUP_DIGITS     4     // число разрядов анимации прогрева CO2
-#define BRIGHT_TRANSITION_MS  300   // длительность плавного перехода яркости по датчику, мс
+#define BACKLIGHT              10    // пин управления подсветкой LCD (может быть PWM)
+#define DISPLAY_ADDR           0x27  // адрес I2C адаптера экрана
+#define LCD_COLS               20    // количество столбцов LCD
+#define LCD_ROWS               4     // количество строк LCD
+#define LCD_PLOT_COLUMN        15    // колонка, где рисуется указатель/правая область графика
+#define LCD_VALUE_COLUMN       16    // колонка, где выводятся числовые значения справа
+#define LCD_PRINTF_BUFFER      32    // размер буфера для форматированного вывода printf
+#define LCD_VALUE_GAP_COLUMNS  2     // зазор между показателями на малых часах в столбцах
+#define LCD_PLOT_FIELD_WIDTH   4     // ширина поля значения в области графика при крупных цифрах
+#define LCD_VALUE_MAX_DIGITS   4     // максимум разрядов значения на полноэкранном экране (CO2 до 5000)
+#define LCD_VALUE_FIELD_DIGITS 3     // число разрядов поля значения (влажность, давление)
+#define LCD_DIGIT_STEP_COLUMNS 4     // шаг разрядов цифр (крупных и малых) в колонках
+#define CO2_WARMUP_PHASES      6     // число фаз ping-pong анимации прогрева CO2 (0, 1, 2, 3, 2, 1)
+#define CO2_WARMUP_DIGITS      4     // число разрядов анимации прогрева CO2
+#define BRIGHT_TRANSITION_MS   300   // длительность плавного перехода яркости по датчику, мс
 
 // ================= MH-Z19 =================
 
