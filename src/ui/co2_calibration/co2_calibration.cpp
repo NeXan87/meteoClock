@@ -30,7 +30,7 @@ bool isConfirmYes() {
 static void beginRunning(unsigned long now) {
   s_startedMs = now;
   s_state = State::RUNNING;
-  MHZ19::setAutoCalibration(false);
+  MHZ19::setAutoCalibration(true);
   LEDController::setCalibrationBlink(LEDController::CalibrationColor::Red);
 }
 
