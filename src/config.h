@@ -59,7 +59,6 @@
 #define LCD_PLOT_COLUMN        15    // колонка, где рисуется указатель/правая область графика
 #define LCD_VALUE_COLUMN       16    // колонка, где выводятся числовые значения справа
 #define LCD_PRINTF_BUFFER      32    // размер буфера для форматированного вывода printf
-#define LCD_VALUE_GAP_COLUMNS  2     // зазор между показателями на малых часах в столбцах
 #define LCD_PLOT_FIELD_WIDTH   4     // ширина поля значения в области графика при крупных цифрах
 #define LCD_VALUE_MAX_DIGITS   4     // максимум разрядов значения на полноэкранном экране (CO2 до 5000)
 #define LCD_VALUE_FIELD_DIGITS 3     // число разрядов поля значения (влажность, давление)
@@ -118,7 +117,6 @@
 
 // ================= CLOCK =================
 
-#define RESET_CLOCK            0     // при первом запуске сбросить, затем установить 0 и прошить снова
 #define CLOCK_TICK_INTERVAL_MS 1000  // период синхронизации времени с RTC
 #define RTC_RETRY_INTERVAL_MS  5000  // период повтора подключения при сбое связи с RTC
 #define RTC_HOURS_PER_DAY      24    // граница валидности часов, прочитанных из RTC
@@ -155,10 +153,6 @@
 #define TEMP_OFFSET_STEP    5      // шаг поправки, в десятых °C
 #define LCD_DEGREE_CHAR     239    // код знака градуса на LCD
 
-// ================= DISPLAY LOGIC =================
-
-#define DISP_MODE 1  // 0 - год, 1 - день недели, 2 - секунды
-
 // ================= LED LIMITS =================
 
 #define NORM_CO2      800   // нормальный CO2 (ppm)
@@ -174,9 +168,6 @@
 #define NORM_HUM      30  // влажность ниже этого - желтый
 #define MIN_HUM       20  // влажность ниже этого - красный
 #define BLINK_LED_HUM 15  // влажность для мигания
-
-#define NORM_PRESS 733  // давление ниже - желтый
-#define MIN_PRESS  728  // давление ниже - красный (можно синее)
 
 #define RAIN_FORECAST_SETTLED_MAX 20  // до - хорошо и стабильно (выше - переменно/ухудшение)
 #define RAIN_FORECAST_RAIN_MIN    75  // от - осадки очень вероятны
@@ -204,7 +195,6 @@
 #define PLOT_HEIGHT           4                       // высота графика в символах
 #define PLOT_HOUR_INTERVAL_MS (4UL * 60UL * 1000UL)   // интервал обновления часового графика (мс)
 #define PLOT_DAY_INTERVAL_MS  (96UL * 60UL * 1000UL)  // интервал обновления суточного графика (мс), 96 мин = 1.6 ч
-#define DEFAULT_PLOT_WIDTH    PLOT_WIDTH              // переопределение для совместимости
 #define PLOT_BAR_FRACT_FACTOR 10                      // множитель фиксированной точки при расчёте заливки столбика
 #define PLOT_CELL_ROWS        8                       // пиксельных строк в знакоместе LCD
 #define PLOT_BAR_ROW          (PLOT_HEIGHT - 1)       // строка экрана, где лежит основание столбиков графика
