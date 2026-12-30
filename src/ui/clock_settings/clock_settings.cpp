@@ -39,6 +39,14 @@ static bool isLedBrightnessItem() {
   return s_menuItem == UI::MenuMode::LedBrightDay || s_menuItem == UI::MenuMode::LedBrightNight;
 }
 
+/// Предпросмотр: на экране яркости LED светодиод принудительно горит с
+/// редактируемой яркостью (день/ночь); вне этих экранов — штатное поведение.
+static void updateLedPreview(const UI::Mode mode) {
+  const bool isPreview = mode == UI::Mode::Brightness && isLedBrightnessItem();
+  const bool isNight = isNightBrightnessItem();
+  LEDController::setPreview(isPreview, isNight);
+}
+
 static bool isSettingsMode(UI::Mode mode) {
   return mode == UI::Mode::Menu || mode == UI::Mode::LED_Mode || mode == UI::Mode::Brightness ||
          mode == UI::Mode::BrightThreshold || mode == UI::Mode::TemperatureOffset || mode == UI::Mode::Altitude ||
@@ -80,6 +88,7 @@ void openMenu() {
 bool updateClockSettings(UI::Mode& mode) {
   const bool isSettings = isSettingsMode(mode);
   if (isSettings && millis() - s_lastEventMs >= MENU_IDLE_TIMEOUT_MS) {
+    LEDController::setPreview(false, false);
     SettingsState::restorePreviewSettings();
     mode = UI::Mode::Clock;
     return true;
@@ -363,10 +372,13 @@ bool handleEvent(Button::Event event, UI::Mode& mode) {
   if (isSettings) {
     s_lastEventMs = millis();
     if (event == Button::Event::HOLD) {
-      return handleHoldEvent(mode);
+      handleHoldEvent(mode);
+    } else {
+      // В настройках SINGLE — вперёд, DOUBLE — назад (ButtonAction::getDirection).
+      handleDirectionEvent(event, mode);
     }
-    // В настройках SINGLE — вперёд, DOUBLE — назад (ButtonAction::getDirection).
-    return handleDirectionEvent(event, mode);
+    updateLedPreview(mode);
+    return true;
   }
   if (event == Button::Event::HOLD) {
     return handleHoldEvent(mode);

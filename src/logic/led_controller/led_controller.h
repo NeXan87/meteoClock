@@ -43,6 +43,12 @@ void setBrightness(uint8_t brightness, bool isNight);
 /// @param isNight true для ночного режима.
 uint8_t getBrightness(bool isNight);
 
+/// Включает/выключает предпросмотр из меню: LED принудительно горит с яркостью
+/// выбранного режима (день/ночь) независимо от фоторезистора.
+/// @param isActive true — включить предпросмотр.
+/// @param isNight true — показывать ночную яркость, false — дневную.
+void setPreview(bool isActive, bool isNight);
+
 /// Возвращает текущий режим привязки к датчику.
 LEDBindMode getMode();
 

@@ -21,6 +21,8 @@ static uint8_t s_transitionStartBrightness = 0;
 static uint8_t s_targetBrightness = 0;
 static unsigned long s_transitionStartMs = 0;
 static bool s_isBrightnessInitialized = false;
+static bool s_isPreview = false;       // предпросмотр в меню: LED принудительно включён
+static bool s_previewIsNight = false;  // какая яркость показывается в предпросмотре
 static bool s_isBlinking = false;
 static unsigned long s_lastBlink = 0;
 static uint8_t s_blinkBrightness = BRIGHT_PWM_MAX;
@@ -48,7 +50,8 @@ static void setLedColor(uint8_t& r, uint8_t& g, uint8_t& b, LedColor color, Aler
 }
 
 static void updateBrightness() {
-  const uint8_t percent = PhotoResist::isDark() ? s_nightBright : s_dayBright;
+  const bool isDark = s_isPreview ? s_previewIsNight : PhotoResist::isDark();
+  const uint8_t percent = isDark ? s_nightBright : s_dayBright;
   const uint8_t targetBrightness =
       static_cast<uint8_t>((static_cast<uint16_t>(percent) * BRIGHT_PWM_MAX) / BRIGHT_PERCENT_MAX);
   const unsigned long now = millis();
@@ -228,6 +231,10 @@ void update() {
   r = static_cast<uint8_t>((static_cast<uint16_t>(r) * s_blinkBrightness) / BRIGHT_PWM_MAX);
   g = static_cast<uint8_t>((static_cast<uint16_t>(g) * s_blinkBrightness) / BRIGHT_PWM_MAX);
   b = static_cast<uint8_t>((static_cast<uint16_t>(b) * s_blinkBrightness) / BRIGHT_PWM_MAX);
+  if (s_isPreview && r == 0 && g == 0 && b == 0) {
+    // В предпросмотре светодиод горит принудительно, даже если датчик «выключил» его.
+    g = s_ledOn;
+  }
   LED::setRawColor(r, g, b);
 }
 
@@ -250,6 +257,11 @@ void setBrightness(uint8_t brightness, bool isNight) {
 
 uint8_t getBrightness(bool isNight) {
   return isNight ? s_nightBright : s_dayBright;
+}
+
+void setPreview(bool isActive, bool isNight) {
+  s_isPreview = isActive;
+  s_previewIsNight = isNight;
 }
 
 LEDBindMode getMode() {
