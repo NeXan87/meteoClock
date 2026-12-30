@@ -9,6 +9,7 @@
 #include "drivers/lcd/lcd.h"
 
 namespace ValueScreens {
+constexpr uint8_t VALUE_MAX_DIGITS = 4;  // максимум разрядов значения на полноэкранном экране
 
 namespace {
 // Кэш последней отрисовки CO2 в drawCo2: позволяет не перерисовывать неизменную
@@ -62,6 +63,35 @@ void printDashes(const uint8_t* columns, uint8_t columnCount, bool isAnimated, u
       LCD::printF("-");
     }
   }
+}
+
+// Рисует неотрицательное число разрядами шрифта от левого края поля (шаг разряда — 4 колонки),
+// незанятые старшие разряды заполняет пустой цифрой. Разряды значения перерисовываются всегда,
+// пустые старшие — только при изменении разметки (чтобы не затирать единицу после младшего разряда).
+// @param value Неотрицательное значение.
+// @param maxDigits Число разрядов поля.
+// @param isLayoutChanged true, если разметка разрядов изменилась (число разрядов, шрифт, полная перерисовка).
+// @param isBigDigits true, если включены крупные цифры.
+// @return Число разрядов значения.
+uint8_t drawValueDigits(int value, uint8_t maxDigits, bool isLayoutChanged, bool isBigDigits) {
+  uint8_t digits[VALUE_MAX_DIGITS];
+  digits[0] = static_cast<uint8_t>(value % 10);
+  uint8_t digitCount = 1;
+  int remaining = value / 10;
+  while (remaining > 0 && digitCount < VALUE_MAX_DIGITS) {
+    digits[digitCount] = static_cast<uint8_t>(remaining % 10);
+    ++digitCount;
+    remaining /= 10;
+  }
+  for (uint8_t i = 0; i < maxDigits; ++i) {
+    const uint8_t column = static_cast<uint8_t>(i * 4);
+    if (i < digitCount) {
+      DisplayDigits::draw(digits[digitCount - 1 - i], column, 0, isBigDigits);
+    } else if (isLayoutChanged) {
+      DisplayDigits::draw(DisplayDigits::DIGIT_EMPTY, column, 0, isBigDigits);
+    }
+  }
+  return digitCount;
 }
 
 void printCo2(int co2, uint8_t warmupPosition, bool isUnitSpaced) {
@@ -152,19 +182,13 @@ void drawHumidity(int humidity, bool isBigDigits) {
     return;
   }
   if (isBigDigits) {
-    const bool isThreeDigits = humidity >= 100;
-    const uint8_t tensColumn = isThreeDigits ? 4 : 0;
-    const uint8_t unitsColumn = isThreeDigits ? 8 : 4;
-    if (isThreeDigits) {
-      DisplayDigits::draw(humidity / 100, 0, 0, true);
-    }
-    DisplayDigits::draw((humidity / 10) % 10, tensColumn, 0, true);
-    DisplayDigits::draw(humidity % 10, unitsColumn, 0, true);
+    const uint8_t digitCount = drawValueDigits(humidity, 3, true, isBigDigits);
+    const uint8_t percentColumn = static_cast<uint8_t>(digitCount * 4);
     // Знак % крупным шрифтом: градус, диагонали, снова градус.
-    LCD::setCursor(static_cast<uint8_t>(unitsColumn + 4), 1);
+    LCD::setCursor(percentColumn, 1);
     LCD::write(LCD_DEGREE_CHAR);
     LCD::write(LCD_CHAR_DIAGONAL_UP);
-    LCD::setCursor(static_cast<uint8_t>(unitsColumn + 4), 2);
+    LCD::setCursor(percentColumn, 2);
     LCD::write(LCD_CHAR_DIAGONAL_DOWN);
     LCD::write(LCD_DEGREE_CHAR);
   } else {
@@ -202,67 +226,32 @@ void drawCo2(int co2, bool isWarmup, uint8_t warmupPosition, bool isBigDigits) {
     DisplayTextUtils::clearRowRange(LCD_PLOT_COLUMN, LCD_COLS - 1, 0);
     LCD::setCursor(RIGHT_EDGE_DASH_COLUMNS[0], 0);
     printDashes(RIGHT_EDGE_DASH_COLUMNS, sizeof(RIGHT_EDGE_DASH_COLUMNS), true, warmupPosition);
-    // Убираем «p» единиц измерения, оставшуюся от предыдущего значения.
-    LCD::setCursor(LCD_VALUE_COLUMN, isBigDigits ? 3 : 1);
-    LCD::printF(" ");
     s_isCo2LayoutDrawn = false;
   } else {
     const bool isFourDigits = co2 >= 1000;
     const bool isLayoutChanged = !s_isCo2LayoutDrawn || s_isCo2FourDigits != isFourDigits;
-    uint8_t unitsColumn = 8;
-    if (isFourDigits) {
-      unitsColumn = 12;
-      if (isLayoutChanged) {
-        DisplayDigits::draw(co2 / 1000, 0, 0, isBigDigits);
-        DisplayDigits::draw((co2 % 1000) / 100, 4, 0, isBigDigits);
-      }
-    } else {
-      if (isLayoutChanged) {
-        DisplayDigits::draw(DisplayDigits::DIGIT_EMPTY, 12, 0, isBigDigits);
-        DisplayDigits::draw((co2 % 1000) / 100, 0, 0, isBigDigits);
-        if (s_isCo2FourDigits) {
-          // значение стало трёхзначным: убираем «p», оставшуюся от четырёхзначного.
-          LCD::setCursor(LCD_VALUE_COLUMN, isBigDigits ? 3 : 1);
-          LCD::printF(" ");
-        }
-      }
+    const uint8_t digitCount = drawValueDigits(co2, 4, isLayoutChanged, isBigDigits);
+    // Единица «p» умещается только при трёх разрядах: при четырёх цифры занимают
+    // весь экран, и «p» накладывается на текст правой колонки.
+    // Пишем «p» только если её нет на экране — иначе она перерисовывается при каждом обновлении.
+    if (digitCount < 4) {
+      LCD::setCursor(static_cast<uint8_t>(digitCount * 4), isBigDigits ? 3 : 1);
+      LCD::printF("p");
     }
-    DisplayDigits::draw((co2 % 100) / 10, static_cast<uint8_t>(unitsColumn - 4), 0, isBigDigits);
-    DisplayDigits::draw(co2 % 10, unitsColumn, 0, isBigDigits);
-    LCD::setCursor(static_cast<uint8_t>(unitsColumn + 4), isBigDigits ? 3 : 1);
-    LCD::printF("p");
-    s_isCo2FourDigits = isFourDigits;
+    s_isCo2FourDigits = digitCount >= 4;
     s_isCo2LayoutDrawn = true;
   }
 }
 
 void drawPressure(int pressure, bool isBigDigits) {
-  uint8_t digitCount = 1;
-  if (pressure >= 10) {
-    digitCount = 2;
-  }
-  if (pressure >= 100) {
-    digitCount = 3;
-  }
-  if (pressure >= 1000) {
-    digitCount = 4;
-  }
-
   if (!BME280::isReady()) {
     // Датчик BME280 не отвечает: статичные прочерки без единицы измерения.
     printFailureDashes(VALUE_DASH_COLUMNS, sizeof(VALUE_DASH_COLUMNS), isBigDigits);
     return;
   }
-  DisplayDigits::draw((pressure % 1000) / 100, 0, 0, isBigDigits);
-  DisplayDigits::draw((pressure % 100) / 10, 4, 0, isBigDigits);
-  DisplayDigits::draw(pressure % 10, 8, 0, isBigDigits);
-  if (isBigDigits) {
-    LCD::setCursor(static_cast<uint8_t>(digitCount * 4), 3);
-    LCD::printF("m");
-  } else {
-    LCD::setCursor(static_cast<uint8_t>(digitCount * 4), 1);
-    LCD::printF("m");
-  }
+  const uint8_t digitCount = drawValueDigits(pressure, 3, true, isBigDigits);
+  LCD::setCursor(static_cast<uint8_t>(digitCount * 4), isBigDigits ? 3 : 1);
+  LCD::printF("m");
 }
 
 }  // namespace ValueScreens
