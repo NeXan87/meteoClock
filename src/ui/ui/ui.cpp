@@ -22,8 +22,11 @@ namespace UI {
 
 static Mode mode = Mode::Clock;
 static bool timeSetBlinkState = false;
+#if (CO2_SENSOR == 1)
 static unsigned long s_lastCalibrationDrawMs = 0;
+#endif  // CO2_SENSOR == 1
 
+#if (CO2_SENSOR == 1)
 static void drawCo2Calibration() {
   const Co2Calibration::State state = Co2Calibration::getState();
   const int co2 = Co2Calibration::getCO2();
@@ -31,6 +34,7 @@ static void drawCo2Calibration() {
   const uint8_t warmupPosition = Co2Calibration::getWarmupPosition();
   Co2CalibrationDisplay::drawStatus(state, co2, remainingSeconds, warmupPosition);
 }
+#endif  // CO2_SENSOR == 1
 
 static TimeSetDisplay::Field getTimeSetDisplayField(TimeSet::Field field) {
   switch (field) {
@@ -56,6 +60,7 @@ void update() {
   const Button::Event event = Button::getEvent();
 
   if (mode == Mode::Co2Calibration) {
+#if (CO2_SENSOR == 1)
     if (Co2Calibration::getState() == Co2Calibration::State::IDLE) {
       if (event == Button::Event::SINGLE) {
         Co2Calibration::toggleConfirm();
@@ -90,6 +95,7 @@ void update() {
       drawCo2Calibration();
       s_lastCalibrationDrawMs = now;
     }
+#endif  // CO2_SENSOR == 1
     return;
   }
 
@@ -186,6 +192,7 @@ void update() {
     } else if (mode <= Mode::GraphRainDay) {
       PlotDisplay::redrawPlotDisplay(mode, SettingsState::getMaxOnData());
     } else if (mode == Mode::Co2Calibration) {
+#if (CO2_SENSOR == 1)
       if (Co2Calibration::getState() == Co2Calibration::State::IDLE) {
         Co2CalibrationDisplay::drawConfirm(Co2Calibration::isConfirmYes());
       } else {
@@ -194,6 +201,7 @@ void update() {
         drawCo2Calibration();
         s_lastCalibrationDrawMs = millis();
       }
+#endif  // CO2_SENSOR == 1
     } else {
       ClockSettings::draw(mode);
     }

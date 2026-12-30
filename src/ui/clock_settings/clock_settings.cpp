@@ -171,10 +171,22 @@ static void cycleMenuItem(const bool isForward) {
     if (s_menuItem > UI::MenuMode::Exit) {
       s_menuItem = UI::MenuMode::LedBrightDay;
     }
+#if (CO2_SENSOR == 0)
+    // Без датчика CO2 пункт калибровки пропускается.
+    if (s_menuItem == UI::MenuMode::Co2Calibration) {
+      s_menuItem = UI::MenuMode::ResetSettings;
+    }
+#endif
   } else {
     s_menuItem = s_menuItem == UI::MenuMode::LedBrightDay
                      ? UI::MenuMode::Exit
                      : static_cast<UI::MenuMode>(static_cast<uint8_t>(s_menuItem) - 1U);
+#if (CO2_SENSOR == 0)
+    // Без датчика CO2 пункт калибровки пропускается.
+    if (s_menuItem == UI::MenuMode::Co2Calibration) {
+      s_menuItem = UI::MenuMode::GraphRainDay;
+    }
+#endif
   }
 }
 
@@ -268,10 +280,12 @@ static void handleMenuEnter(UI::Mode& mode) {
     SettingsState::setResetToDefaultsConfirmed(false);
     mode = UI::Mode::ResetSettings;
   }
+#if (CO2_SENSOR == 1)
   if (s_menuItem == UI::MenuMode::Co2Calibration) {
     Co2Calibration::beginConfirm();
     mode = UI::Mode::Co2Calibration;
   }
+#endif  // CO2_SENSOR == 1
   const bool isBrightnessItem = s_menuItem == UI::MenuMode::LedBrightDay ||
                                 s_menuItem == UI::MenuMode::LedBrightNight ||
                                 s_menuItem == UI::MenuMode::LcdBrightDay || s_menuItem == UI::MenuMode::LcdBrightNight;
@@ -394,7 +408,9 @@ static uint8_t getScreenItem(UI::Mode mode, const ClockSettingsMenu::ClockSettin
     item = view.isResetYes ? 1U : 0U;
     break;
   case UI::Mode::Co2Calibration:
+#if (CO2_SENSOR == 1)
     item = static_cast<uint8_t>(Co2Calibration::getState());
+#endif  // CO2_SENSOR == 1
     break;
   default:
     break;

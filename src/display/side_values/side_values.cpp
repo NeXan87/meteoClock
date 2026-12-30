@@ -88,9 +88,11 @@ void printPlotCo2(int co2, uint8_t warmupPosition, uint8_t row = 2) {
 }
 #endif
 
+#if (CO2_SENSOR == 1)
 void printBigPlotCo2(int co2, uint8_t warmupPosition) {
   printPlotCo2(co2, warmupPosition);
 }
+#endif
 
 void printPlotPressure(int pressure, uint8_t row, bool isReady) {
   printPlotNumber(pressure, row, isReady);

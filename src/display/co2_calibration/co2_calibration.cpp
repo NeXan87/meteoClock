@@ -5,6 +5,8 @@
 #include "drivers/lcd/lcd.h"
 #include "utils/helpers.h"
 
+#if (CO2_SENSOR == 1)
+
 namespace Co2CalibrationDisplay {
 
 namespace {
@@ -160,3 +162,5 @@ void drawStatus(Co2Calibration::State state, int co2, uint16_t remainingSeconds,
 }
 
 }  // namespace Co2CalibrationDisplay
+
+#endif  // CO2_SENSOR == 1

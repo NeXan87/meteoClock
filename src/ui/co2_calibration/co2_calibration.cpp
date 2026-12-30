@@ -6,6 +6,8 @@
 #include "drivers/mhz19/mhz19.h"
 #include "logic/led_controller/led_controller.h"
 
+#if (CO2_SENSOR == 1)
+
 namespace Co2Calibration {
 
 static State s_state = State::IDLE;
@@ -118,3 +120,5 @@ uint8_t getWarmupPosition() {
 }
 
 }  // namespace Co2Calibration
+
+#endif  // CO2_SENSOR == 1

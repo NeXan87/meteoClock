@@ -170,7 +170,9 @@ void drawMenuItemLabel(const ClockSettingsView& view) {
     drawResetSettingsLabel();
     break;
   case UI::MenuMode::Co2Calibration:
+#if (CO2_SENSOR == 1)
     Co2CalibrationDisplay::drawCalibrationLabel(false);
+#endif  // CO2_SENSOR == 1
     break;
   case UI::MenuMode::Exit:
     drawExitItemLabel();

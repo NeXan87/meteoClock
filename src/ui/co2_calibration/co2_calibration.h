@@ -1,5 +1,8 @@
 #pragma once
 
+#include "config.h"
+
+#if (CO2_SENSOR == 1)
 #include <stdint.h>
 
 namespace Co2Calibration {
@@ -44,3 +47,5 @@ int getCO2();
 uint8_t getWarmupPosition();
 
 }  // namespace Co2Calibration
+
+#endif  // CO2_SENSOR == 1
