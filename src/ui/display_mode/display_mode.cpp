@@ -25,11 +25,11 @@ void DisplayMode::cycleMainDisplayMode() {
   const UI::MainDisplayMode currentDisplayMode = SettingsState::getMainDisplayMode();
   UI::MainDisplayMode nextDisplayMode = nextMode(currentDisplayMode);
 #if (CO2_SENSOR == 1)
-  const int co2Value = MHZ19::getCO2();
+  const MHZ19::SensorStatus co2Status = MHZ19::getStatus();
+  const bool isCo2Unavailable = co2Status != MHZ19::SensorStatus::OK;
 #else
-  const int co2Value = -1;
+  const bool isCo2Unavailable = true;
 #endif
-  const bool isCo2Unavailable = co2Value < 0;
   if (isCo2Unavailable && nextDisplayMode == UI::MainDisplayMode::CO2) {
     nextDisplayMode = UI::MainDisplayMode::Time;
   }

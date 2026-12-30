@@ -10,7 +10,7 @@ namespace MHZ19 {
 static SoftwareSerial s_serial(MHZ_TX, MHZ_RX);
 static int co2Value = 0;
 static unsigned long lastUpdate = 0;
-static bool s_isWarmupDone = false;  // true - время прогрева датчика истекло
+static SensorStatus s_status = SensorStatus::WARMUP;  // текущий статус датчика
 
 namespace {
 
@@ -27,16 +27,23 @@ uint8_t getChecksum(const uint8_t* data, uint8_t length) {
   }
   return static_cast<uint8_t>(0xFF - sum + 1);
 }
+// Полностью опустошает буфер приёма: хвосты предыдущего ответа или ответ на
+// служебную команду (ABC) смещают поток и ломают валидацию кадра.
+void flushInput() {
+  while (s_serial.available() > 0) {
+    static_cast<void>(s_serial.read());
+  }
+}
+
 void sendCommand(uint8_t command, uint8_t value) {
+  flushInput();
   uint8_t data[COMMAND_LENGTH] = {0xFF, 0x01, command, value, 0x00, 0x00, 0x00, 0x00};
   s_serial.write(data, COMMAND_LENGTH);
   s_serial.write(getChecksum(data, COMMAND_LENGTH));
 }
 
 int readCO2() {
-  uint8_t data[COMMAND_LENGTH] = {0xFF, 0x01, READ_CO2_COMMAND, 0x00, 0x00, 0x00, 0x00, 0x00};
-  s_serial.write(data, COMMAND_LENGTH);
-  s_serial.write(getChecksum(data, COMMAND_LENGTH));
+  sendCommand(READ_CO2_COMMAND, 0);
 
   uint8_t response[RESPONSE_LENGTH];
   uint8_t responseIndex = 0;
@@ -59,27 +66,35 @@ int readCO2() {
 void init() {
   s_serial.begin(MHZ_BAUD_RATE);
   setAutoCalibration(false);
-  s_isWarmupDone = false;
+  s_status = SensorStatus::WARMUP;
   co2Value = readCO2();
   lastUpdate = millis();
 }
 
 int getCO2() {
-  if (!s_isWarmupDone) {
-    if (millis() < MHZ_WARMUP_TIME_MS) {
-      return -1;  // датчик ещё прогревается, достоверных показаний нет
-    }
-    s_isWarmupDone = true;
-  }
+  const bool isWarmupElapsed = millis() >= MHZ_WARMUP_TIME_MS;
+  // Опрос идёт всегда, в том числе во время прогрева, чтобы показания
+  // обновлялись; статус остаётся WARMUP до истечения времени прогрева.
   if (millis() - lastUpdate >= SENS_TIME) {
-    co2Value = readCO2();
+    const int value = readCO2();
+    if (isWarmupElapsed) {
+      // При ошибке чтения оставляем предыдущее корректное показание, но
+      // переводим датчик в статус ERROR — сбой не должен выглядеть как прогрев.
+      s_status = value >= 0 ? SensorStatus::OK : SensorStatus::ERROR;
+      if (value >= 0) {
+        co2Value = value;
+      }
+    }
     lastUpdate = millis();
+  }
+  if (!isWarmupElapsed) {
+    return -1;  // датчик ещё прогревается, достоверных показаний нет
   }
   return co2Value;
 }
 
-bool isWarmupDone() {
-  return s_isWarmupDone;
+SensorStatus getStatus() {
+  return s_status;
 }
 
 void setAutoCalibration(bool isEnabled) {

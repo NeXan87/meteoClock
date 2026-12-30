@@ -61,15 +61,19 @@ void update() {
   }
 
 #if (CO2_SENSOR == 1)
-  const int co2 = MHZ19::getCO2();
+  // Сначала getCO2(): опрос датчика должен идти и во время прогрева, иначе
+  // статус никогда не выйдет из WARMUP.
+  const int co2Reading = MHZ19::getCO2();
+  const MHZ19::SensorStatus co2Status = MHZ19::getStatus();
+  const int co2 = co2Status == MHZ19::SensorStatus::OK ? co2Reading : -1;
 #else
   const int co2 = 0;
 #endif
   UI::MainDisplayMode displayMode = SettingsState::getMainDisplayMode();
 #if (CO2_SENSOR == 1)
-  const bool isCo2Warming = co2 < 0;
-  // Пока датчик CO2 прогревается, полноэкранный режим CO2 не показываем — вместо него часы.
-  const bool isCo2WarmupInFullScreen = isCo2Warming && displayMode == UI::MainDisplayMode::CO2;
+  const bool isCo2Unavailable = co2Status != MHZ19::SensorStatus::OK;
+  // Пока нет достоверных показаний CO2, полноэкранный режим CO2 не показываем — вместо него часы.
+  const bool isCo2WarmupInFullScreen = isCo2Unavailable && displayMode == UI::MainDisplayMode::CO2;
   if (isCo2WarmupInFullScreen) {
     displayMode = UI::MainDisplayMode::Time;
   }

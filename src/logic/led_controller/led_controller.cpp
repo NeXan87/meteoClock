@@ -134,9 +134,12 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
   switch (s_bindMode) {
   case LEDBindMode::CO2: {
 #if (CO2_SENSOR == 1)
+    // Сначала getCO2(): опрос датчика должен идти и во время прогрева, иначе
+    // статус никогда не выйдет из WARMUP.
     const int value = MHZ19::getCO2();
-    if (value < 0) {
-      // Датчик CO2 ещё прогревается — светодиод выключен.
+    const MHZ19::SensorStatus status = MHZ19::getStatus();
+    if (status != MHZ19::SensorStatus::OK) {
+      // Датчик CO2 прогревается или недоступен — светодиод выключен.
       setLedOffColor(r, g, b);
       break;
     }

@@ -46,14 +46,15 @@ static void acceptReading(int value, unsigned long now) {
 }
 
 void start() {
+  const MHZ19::SensorStatus status = MHZ19::getStatus();
   s_co2 = MHZ19::getCO2();
-  if (!MHZ19::isWarmupDone()) {
+  if (status == MHZ19::SensorStatus::WARMUP) {
     s_state = State::WARMUP;
     LEDController::setCalibrationBlink(LEDController::CalibrationColor::Blue);
     return;
   }
   s_state = State::IDLE;
-  if (s_co2 < 0) {
+  if (status != MHZ19::SensorStatus::OK) {
     beginRunning(millis());
     return;
   }
@@ -80,13 +81,15 @@ void update() {
   }
 
   const int value = MHZ19::getCO2();
-  if (value < 0) {
-    if (s_state == State::WARMUP && MHZ19::isWarmupDone()) {
+  const MHZ19::SensorStatus status = MHZ19::getStatus();
+  if (status != MHZ19::SensorStatus::OK) {
+    // После завершения прогрева ошибка чтения трактуется как «свежий воздух».
+    const bool isWarmupJustFinished = status == MHZ19::SensorStatus::ERROR && s_state == State::WARMUP;
+    if (isWarmupJustFinished) {
       beginRunning(now);
     }
     return;
   }
-
   acceptReading(value, now);
 }
 
