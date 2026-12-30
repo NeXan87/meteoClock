@@ -3,8 +3,8 @@
 #include <Arduino.h>
 
 #include "config.h"
-#include "drivers/rtc/rtc.h"
 #include "drivers/button/button_action.h"
+#include "drivers/rtc/rtc.h"
 
 namespace TimeSet {
 

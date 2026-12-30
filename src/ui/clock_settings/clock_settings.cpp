@@ -13,6 +13,7 @@
 #include "ui/co2_calibration/co2_calibration.h"
 #include "ui/display_mode/display_mode.h"
 #include "ui/time_set/time_set.h"
+#include "utils/cycle_value/cycle_value.h"
 
 namespace ClockSettings {
 
@@ -89,20 +90,8 @@ static void adjustBrightness(const bool isForward) {
     lowerLimit = oppositeBrightness;  // дневная не ниже ночной
   }
   const uint8_t upperLimit = isNight ? oppositeBrightness : BRIGHT_PERCENT_MAX;
-  uint8_t nextBrightness = currentBrightness;
-  if (isForward) {
-    if (currentBrightness >= upperLimit) {
-      nextBrightness = lowerLimit;
-    } else {
-      nextBrightness = static_cast<uint8_t>(currentBrightness + BRIGHT_PERCENT_STEP);
-    }
-  } else {
-    if (currentBrightness <= lowerLimit) {
-      nextBrightness = upperLimit;
-    } else {
-      nextBrightness = static_cast<uint8_t>(currentBrightness - BRIGHT_PERCENT_STEP);
-    }
-  }
+  const uint8_t nextBrightness =
+      static_cast<uint8_t>(cycleValue(currentBrightness, lowerLimit, upperLimit, BRIGHT_PERCENT_STEP, isForward));
   if (isLedBrightnessItem()) {
     LEDController::setBrightness(nextBrightness, isNight);
   } else {
@@ -126,22 +115,9 @@ static void cycleLedMode(const bool isForward) {
 
 static void adjustBrightThreshold(const bool isForward) {
   const uint16_t currentThreshold = SettingsState::getBrightThresholdDraft();
-  uint16_t nextThreshold = currentThreshold;
-  if (isForward) {
-    if (currentThreshold >= PHOTO_RESIST_THRESHOLD_MAX) {
-      nextThreshold = PHOTO_RESIST_THRESHOLD_MIN;
-    } else if (currentThreshold + PHOTO_RESIST_THRESHOLD_STEP > PHOTO_RESIST_THRESHOLD_MAX) {
-      nextThreshold = PHOTO_RESIST_THRESHOLD_MAX;
-    } else {
-      nextThreshold = static_cast<uint16_t>(currentThreshold + PHOTO_RESIST_THRESHOLD_STEP);
-    }
-  } else if (currentThreshold <= PHOTO_RESIST_THRESHOLD_MIN) {
-    nextThreshold = PHOTO_RESIST_THRESHOLD_MAX;
-  } else if (currentThreshold < PHOTO_RESIST_THRESHOLD_MIN + PHOTO_RESIST_THRESHOLD_STEP) {
-    nextThreshold = PHOTO_RESIST_THRESHOLD_MIN;
-  } else {
-    nextThreshold = static_cast<uint16_t>(currentThreshold - PHOTO_RESIST_THRESHOLD_STEP);
-  }
+  const uint16_t nextThreshold =
+      static_cast<uint16_t>(steppedClampValue(static_cast<int16_t>(currentThreshold), PHOTO_RESIST_THRESHOLD_MIN,
+                                              PHOTO_RESIST_THRESHOLD_MAX, PHOTO_RESIST_THRESHOLD_STEP, isForward));
   SettingsState::setBrightThresholdDraft(nextThreshold);
 }
 
@@ -166,28 +142,16 @@ static void adjustAltitude(const bool isForward) {
 }
 
 static void cycleMenuItem(const bool isForward) {
-  if (isForward) {
-    s_menuItem = static_cast<UI::MenuMode>(static_cast<uint8_t>(s_menuItem) + 1U);
-    if (s_menuItem > UI::MenuMode::Exit) {
-      s_menuItem = UI::MenuMode::LedBrightDay;
-    }
+  const uint8_t nextMenuItem = static_cast<uint8_t>(
+      cycleValue(static_cast<uint8_t>(s_menuItem), static_cast<uint8_t>(UI::MenuMode::LedBrightDay),
+                 static_cast<uint8_t>(UI::MenuMode::Exit), 1U, isForward));
+  s_menuItem = static_cast<UI::MenuMode>(nextMenuItem);
 #if (CO2_SENSOR == 0)
-    // Без датчика CO2 пункт калибровки пропускается.
-    if (s_menuItem == UI::MenuMode::Co2Calibration) {
-      s_menuItem = UI::MenuMode::ResetSettings;
-    }
-#endif
-  } else {
-    s_menuItem = s_menuItem == UI::MenuMode::LedBrightDay
-                     ? UI::MenuMode::Exit
-                     : static_cast<UI::MenuMode>(static_cast<uint8_t>(s_menuItem) - 1U);
-#if (CO2_SENSOR == 0)
-    // Без датчика CO2 пункт калибровки пропускается.
-    if (s_menuItem == UI::MenuMode::Co2Calibration) {
-      s_menuItem = UI::MenuMode::GraphRainDay;
-    }
-#endif
+  // Без датчика CO2 пункт калибровки пропускается.
+  if (s_menuItem == UI::MenuMode::Co2Calibration) {
+    s_menuItem = isForward ? UI::MenuMode::ResetSettings : UI::MenuMode::GraphRainDay;
   }
+#endif
 }
 
 /// @return true, если состояние настроек изменилось.
