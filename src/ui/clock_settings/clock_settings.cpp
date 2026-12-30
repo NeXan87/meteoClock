@@ -219,6 +219,10 @@ static void leaveToSaveItem(UI::Mode& mode) {
   s_menuItem = UI::MenuMode::Save;
 }
 
+void returnToCurrentMenuItem(UI::Mode& mode) {
+  mode = UI::Mode::Menu;
+}
+
 /// Обрабатывает выбор пункта меню по удержанию: переход на экран настроек или выход.
 static void handleMenuEnter(UI::Mode& mode) {
   const bool isLeaveItem = s_menuItem == UI::MenuMode::Exit || s_menuItem == UI::MenuMode::Save;
@@ -301,8 +305,13 @@ static bool handleHoldEvent(UI::Mode& mode) {
     mode = UI::Mode::Menu;
     break;
   case UI::Mode::ResetSettings:
-    // Из экрана подтверждения — в меню на пункт СОХРАНИТЬ; сброс произойдёт при сохранении.
-    leaveToSaveItem(mode);
+    if (SettingsState::isResetToDefaultsConfirmed()) {
+      // «ДА» — в меню на пункт СОХРАНИТЬ; сброс произойдёт при сохранении.
+      leaveToSaveItem(mode);
+    } else {
+      // «НЕТ» — назад в меню на пункт «СБРОС НАСТРОЕК».
+      returnToCurrentMenuItem(mode);
+    }
     break;
   case UI::Mode::Menu:
     handleMenuEnter(mode);

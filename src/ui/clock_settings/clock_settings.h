@@ -63,4 +63,9 @@ bool handleEvent(Button::Event event, UI::Mode& mode);
 /// @param mode Текущий режим UI.
 void draw(UI::Mode mode);
 
+/// Возвращает в меню, оставляя выбранным текущий пункт
+/// (отмена подтверждения калибровки CO2 или сброса настроек).
+/// @param mode Текущий режим UI; переводится в Mode::Menu.
+void returnToCurrentMenuItem(UI::Mode& mode);
+
 }  // namespace ClockSettings

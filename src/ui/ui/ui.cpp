@@ -73,7 +73,7 @@ void update() {
           drawCo2Calibration();
           s_lastCalibrationDrawMs = 0;
         } else {
-          mode = Mode::Menu;
+          ClockSettings::returnToCurrentMenuItem(mode);
           LCD::clear();
           ClockSettings::draw(mode);
         }
