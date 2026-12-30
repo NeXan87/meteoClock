@@ -38,14 +38,20 @@ static uint8_t s_manualR = 0;
 static uint8_t s_manualG = 0;
 static uint8_t s_manualB = 0;
 
-enum class LedColor : uint8_t { Red, Green, Blue };
+enum class LedColor : uint8_t { Red, Green, Blue, Orange };
 enum class CriticalDirection : uint8_t { Below, Above };
 enum class NormalRange : uint8_t { Below, LowerInclusiveUpperExclusive, LowerExclusiveUpperInclusive };
 
 static void setLedColor(uint8_t& r, uint8_t& g, uint8_t& b, LedColor color, AlertStatus status) {
-  r = color == LedColor::Red ? s_ledOn : 0;
+  // Оранжевый — красный канал на полную яркость плюс доля зелёного (LED_ORANGE_GREEN_NUM/DEN).
+  const bool isRedChannelOn = color == LedColor::Red || color == LedColor::Orange;
+  const bool isOrange = color == LedColor::Orange;
+  r = isRedChannelOn ? s_ledOn : 0;
   g = color == LedColor::Green ? s_ledOn : 0;
   b = color == LedColor::Blue ? s_ledOn : 0;
+  if (isOrange) {
+    g = static_cast<uint8_t>((static_cast<uint16_t>(s_ledOn) * LED_ORANGE_GREEN_NUM) / LED_ORANGE_GREEN_DEN);
+  }
   s_alertStatus = status;
 }
 
@@ -74,7 +80,8 @@ static void updateBrightness() {
 }
 
 static void setRangeColor(uint8_t& r, uint8_t& g, uint8_t& b, int16_t value, int16_t criticalThreshold,
-                          int16_t normalMin, int16_t normalMax, CriticalDirection direction, NormalRange normalRange) {
+                          int16_t normalMin, int16_t normalMax, CriticalDirection direction, NormalRange normalRange,
+                          LedColor warningColor) {
   const bool isCritical = (direction == CriticalDirection::Below && value <= criticalThreshold) ||
                           (direction == CriticalDirection::Above && value >= criticalThreshold);
   const bool isNormal =
@@ -86,7 +93,7 @@ static void setRangeColor(uint8_t& r, uint8_t& g, uint8_t& b, int16_t value, int
   } else if (isNormal) {
     setLedColor(r, g, b, LedColor::Green, AlertStatus::Normal);
   } else {
-    setLedColor(r, g, b, LedColor::Blue, AlertStatus::Warning);
+    setLedColor(r, g, b, warningColor, AlertStatus::Warning);
   }
 }
 
@@ -147,7 +154,7 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
       break;
     }
     setRangeColor(r, g, b, static_cast<int16_t>(value), MAX_CO2, NORM_CO2, MAX_CO2, CriticalDirection::Above,
-                  NormalRange::Below);
+                  NormalRange::Below, LedColor::Orange);
     isBlinkThreshold = value >= BLINK_LED_CO2;
 #else
     setLedColor(r, g, b, LedColor::Green, AlertStatus::Normal);
@@ -162,7 +169,7 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
     const int16_t value = BME280::getHumidity();
     isBlinkThreshold = value <= BLINK_LED_HUM;
     setRangeColor(r, g, b, value, MIN_HUM, NORM_HUM, MAX_HUM, CriticalDirection::Below,
-                  NormalRange::LowerExclusiveUpperInclusive);
+                  NormalRange::LowerExclusiveUpperInclusive, LedColor::Blue);
     break;
   }
   case LEDBindMode::Temperature: {
@@ -174,7 +181,7 @@ static void calculateColor(uint8_t& r, uint8_t& g, uint8_t& b) {
     const int16_t value = static_cast<int16_t>(BME280::getTemp() / 10);
     isBlinkThreshold = value >= BLINK_LED_TEMP;
     setRangeColor(r, g, b, value, MAX_TEMP, MIN_TEMP, NORM_TEMP, CriticalDirection::Above,
-                  NormalRange::LowerInclusiveUpperExclusive);
+                  NormalRange::LowerInclusiveUpperExclusive, LedColor::Blue);
     break;
   }
   case LEDBindMode::Rain: {
