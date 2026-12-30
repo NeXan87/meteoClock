@@ -42,10 +42,8 @@ void sendCommand(uint8_t command, uint8_t value) {
   s_serial.write(getChecksum(data, COMMAND_LENGTH));
 }
 
-int readCO2() {
-  sendCommand(READ_CO2_COMMAND, 0);
-
-  uint8_t response[RESPONSE_LENGTH];
+// Принимает кадр ответа датчика; возвращает число принятых байт (0..RESPONSE_LENGTH).
+uint8_t readResponse(uint8_t* response) {
   uint8_t responseIndex = 0;
   const unsigned long startMs = millis();
   while (responseIndex < RESPONSE_LENGTH && millis() - startMs < MHZ_RESPONSE_TIMEOUT_MS) {
@@ -54,7 +52,14 @@ int readCO2() {
       ++responseIndex;
     }
   }
-  if (responseIndex != RESPONSE_LENGTH || response[0] != 0xFF || response[1] != READ_CO2_COMMAND ||
+  return responseIndex;
+}
+
+int readCO2() {
+  sendCommand(READ_CO2_COMMAND, 0);
+
+  uint8_t response[RESPONSE_LENGTH];
+  if (readResponse(response) != RESPONSE_LENGTH || response[0] != 0xFF || response[1] != READ_CO2_COMMAND ||
       response[RESPONSE_LENGTH - 1] != getChecksum(response, RESPONSE_LENGTH)) {
     return -1;
   }
@@ -100,6 +105,10 @@ SensorStatus getStatus() {
 void setAutoCalibration(bool isEnabled) {
   const uint8_t value = isEnabled ? AUTO_CALIBRATION_ENABLED : 0;
   sendCommand(AUTO_CALIBRATION_COMMAND, value);
+  // Датчик отвечает на служебную команду кадром, который обязан прочитать:
+  // необработанный ответ смещает поток и срывает следующий опрос CO2.
+  uint8_t response[RESPONSE_LENGTH];
+  static_cast<void>(readResponse(response));
 }
 
 }  // namespace MHZ19
