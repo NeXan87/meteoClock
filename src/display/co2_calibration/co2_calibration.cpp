@@ -1,6 +1,7 @@
 #include "./co2_calibration.h"
 
 #include "display/rus_chars/rus_chars.h"
+#include "display/text_utils/text_utils.h"
 #include "display/value_screens/value_screens.h"
 #include "drivers/lcd/lcd.h"
 #include "utils/helpers.h"
@@ -61,15 +62,9 @@ void drawCountdown(uint16_t remainingSeconds) {
   const uint8_t minutes = static_cast<uint8_t>(remainingSeconds / 60U);
   const uint8_t seconds = static_cast<uint8_t>(remainingSeconds % 60U);
   LCD::setCursor(10, 3);
-  if (minutes < 10) {
-    LCD::printF("0");
-  }
-  LCD::printInt(minutes);
+  DisplayTextUtils::printTwoDigits(minutes);
   LCD::printF(":");
-  if (seconds < 10) {
-    LCD::printF("0");
-  }
-  LCD::printInt(seconds);
+  DisplayTextUtils::printTwoDigits(seconds);
   s_previousRemainingSeconds = remainingSeconds;
 }
 
@@ -112,8 +107,7 @@ void drawStatus(Co2Calibration::State state, int co2, uint16_t remainingSeconds,
   LCD::printF("     ");
 
   if (state != s_previousStatusState) {
-    LCD::setCursor(0, 1);
-    LCD::printF("                    ");
+    DisplayTextUtils::clearRowRange(0, LCD_COLS - 1, 1);
     LCD::setCursor(0, 1);
     LCD::printF("CTAT");
     LCD::write(RUS::U);
@@ -146,16 +140,13 @@ void drawStatus(Co2Calibration::State state, int co2, uint16_t remainingSeconds,
     endColumn = displayedCo2 >= 1000 ? 13 : 12;
   }
   LCD::setCursor(endColumn, 2);
-  for (uint8_t column = endColumn; column < LCD_COLS; ++column) {
-    LCD::printF(" ");
-  }
+  DisplayTextUtils::clearRowRange(endColumn, LCD_COLS - 1, 2);
 
   if (state == Co2Calibration::State::WARMUP || state == Co2Calibration::State::RUNNING) {
     drawCountdown(remainingSeconds);
     s_previousCountdownState = state;
   } else {
-    LCD::setCursor(0, 3);
-    LCD::printF("                    ");
+    DisplayTextUtils::clearRowRange(0, LCD_COLS - 1, 3);
     s_previousCountdownState = state;
     s_previousRemainingSeconds = UINT16_MAX;
   }

@@ -8,19 +8,15 @@
 namespace DisplayDigits {
 
 static void digSeg(int x, int y, const uint8_t* segments) {
-  LCD::setCursor(static_cast<uint8_t>(x), static_cast<uint8_t>(y));
-  for (uint8_t i = 0; i < 3; ++i) {
-    LCD::write(pgm_read_byte(&segments[i]));
-  }
-  if (x <= 11) {
-    LCD::printF(" ");
-  }
-  LCD::setCursor(static_cast<uint8_t>(x), static_cast<uint8_t>(y + 1));
-  for (uint8_t i = 3; i < 6; ++i) {
-    LCD::write(pgm_read_byte(&segments[i]));
-  }
-  if (x <= 11) {
-    LCD::printF(" ");
+  for (uint8_t half = 0; half < 2; ++half) {
+    LCD::setCursor(static_cast<uint8_t>(x), static_cast<uint8_t>(y + half));
+    const uint8_t segmentOffset = static_cast<uint8_t>(half * 3);
+    for (uint8_t i = 0; i < 3; ++i) {
+      LCD::write(pgm_read_byte(&segments[segmentOffset + i]));
+    }
+    if (x <= 11) {
+      LCD::printF(" ");
+    }
   }
 }
 

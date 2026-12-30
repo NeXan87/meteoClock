@@ -1,16 +1,10 @@
 #include "./time_set.h"
 
 #include "display/rus_chars/rus_chars.h"
+#include "display/text_utils/text_utils.h"
 #include "drivers/lcd/lcd.h"
 
 namespace TimeSetDisplay {
-
-static void printTwoDigits(uint8_t value) {
-  if (value < 10U) {
-    LCD::printF("0");
-  }
-  LCD::printInt(value);
-}
 
 static void drawSelectedField(uint8_t hours, uint8_t minutes, const RTC::CalendarDate& date, Field field,
                               bool isBlinkOn) {
@@ -18,7 +12,7 @@ static void drawSelectedField(uint8_t hours, uint8_t minutes, const RTC::Calenda
   case Field::HOURS:
     LCD::setCursor(TIME_SET_HOURS_COLUMN, 1);
     if (isBlinkOn) {
-      printTwoDigits(hours);
+      DisplayTextUtils::printTwoDigits(hours);
     } else {
       LCD::printF("  ");
     }
@@ -26,7 +20,7 @@ static void drawSelectedField(uint8_t hours, uint8_t minutes, const RTC::Calenda
   case Field::MINUTES:
     LCD::setCursor(TIME_SET_MINUTES_COLUMN, 1);
     if (isBlinkOn) {
-      printTwoDigits(minutes);
+      DisplayTextUtils::printTwoDigits(minutes);
     } else {
       LCD::printF("  ");
     }
@@ -34,7 +28,7 @@ static void drawSelectedField(uint8_t hours, uint8_t minutes, const RTC::Calenda
   case Field::DAY:
     LCD::setCursor(TIME_SET_DAY_COLUMN, 2);
     if (isBlinkOn) {
-      printTwoDigits(date.day);
+      DisplayTextUtils::printTwoDigits(date.day);
     } else {
       LCD::printF("  ");
     }
@@ -42,7 +36,7 @@ static void drawSelectedField(uint8_t hours, uint8_t minutes, const RTC::Calenda
   case Field::MONTH:
     LCD::setCursor(TIME_SET_MONTH_COLUMN, 2);
     if (isBlinkOn) {
-      printTwoDigits(date.month);
+      DisplayTextUtils::printTwoDigits(date.month);
     } else {
       LCD::printF("  ");
     }
@@ -51,7 +45,7 @@ static void drawSelectedField(uint8_t hours, uint8_t minutes, const RTC::Calenda
     LCD::setCursor(TIME_SET_YEAR_COLUMN, 2);
     if (isBlinkOn) {
       LCD::printInt(date.year / 100U);
-      printTwoDigits(static_cast<uint8_t>(date.year % 100U));
+      DisplayTextUtils::printTwoDigits(static_cast<uint8_t>(date.year % 100U));
     } else {
       LCD::printF("    ");
     }
@@ -75,20 +69,20 @@ void draw(uint8_t hours, uint8_t minutes, const RTC::CalendarDate& date, Field f
   LCD::printF("BPEM");
   LCD::write(RUS::YA);
   LCD::printF(": ");
-  printTwoDigits(hours);
+  DisplayTextUtils::printTwoDigits(hours);
   LCD::printF(":");
-  printTwoDigits(minutes);
+  DisplayTextUtils::printTwoDigits(minutes);
   LCD::printF("        ");
 
   LCD::setCursor(0, 2);
   LCD::write(RUS::D);
   LCD::printF("ATA: ");
-  printTwoDigits(date.day);
+  DisplayTextUtils::printTwoDigits(date.day);
   LCD::printF(".");
-  printTwoDigits(date.month);
+  DisplayTextUtils::printTwoDigits(date.month);
   LCD::printF(".");
   LCD::printInt(date.year / 100U);
-  printTwoDigits(static_cast<uint8_t>(date.year % 100U));
+  DisplayTextUtils::printTwoDigits(static_cast<uint8_t>(date.year % 100U));
   LCD::printF("    ");
 
   drawSelectedField(hours, minutes, date, field, isBlinkOn);

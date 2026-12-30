@@ -36,4 +36,11 @@ void clearRowRange(int startColumn, int endColumn, int row) {
   }
 }
 
+void printTwoDigits(uint8_t value) {
+  if (value < 10) {
+    LCD::printF("0");
+  }
+  LCD::printInt(value);
+}
+
 }  // namespace DisplayTextUtils

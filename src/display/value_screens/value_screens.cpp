@@ -10,6 +10,17 @@
 
 namespace ValueScreens {
 
+namespace {
+// Кэш последней отрисовки CO2 в drawCo2: позволяет не перерисовывать неизменную
+// разметку разрядов и не затирать букву «p» при каждом обновлении значения.
+bool s_isCo2FourDigits = false;
+bool s_isCo2LayoutDrawn = false;
+}  // namespace
+
+void resetState() {
+  s_isCo2LayoutDrawn = false;
+}
+
 uint8_t co2WarmupPosition() {
   const unsigned long phase = (millis() / MHZ_WARMUP_ANIM_STEP_MS) % CO2_WARMUP_PHASES;
   return static_cast<uint8_t>(phase < CO2_WARMUP_DIGITS ? phase : CO2_WARMUP_PHASES - phase);
@@ -189,26 +200,39 @@ void drawCo2(int co2, bool isWarmup, uint8_t warmupPosition, bool isBigDigits) {
     // Анимация «прижата» к правому краю экрана — там, где заканчиваются разряды значения.
     // Очищаем правую область (место «ppm»), затем рисуем анимацию у правого края.
     DisplayTextUtils::clearRowRange(LCD_PLOT_COLUMN, LCD_COLS - 1, 0);
-    const uint8_t warmupColumns[CO2_WARMUP_DIGITS] = {
-        static_cast<uint8_t>(LCD_COLS - CO2_WARMUP_DIGITS), static_cast<uint8_t>(LCD_COLS - 3),
-        static_cast<uint8_t>(LCD_COLS - 2), static_cast<uint8_t>(LCD_COLS - 1)};
-    LCD::setCursor(static_cast<uint8_t>(LCD_COLS - CO2_WARMUP_DIGITS), 0);
-    printDashes(warmupColumns, CO2_WARMUP_DIGITS, true, warmupPosition);
+    LCD::setCursor(RIGHT_EDGE_DASH_COLUMNS[0], 0);
+    printDashes(RIGHT_EDGE_DASH_COLUMNS, sizeof(RIGHT_EDGE_DASH_COLUMNS), true, warmupPosition);
+    // Убираем «p» единиц измерения, оставшуюся от предыдущего значения.
+    LCD::setCursor(LCD_VALUE_COLUMN, isBigDigits ? 3 : 1);
+    LCD::printF(" ");
+    s_isCo2LayoutDrawn = false;
   } else {
     const bool isFourDigits = co2 >= 1000;
+    const bool isLayoutChanged = !s_isCo2LayoutDrawn || s_isCo2FourDigits != isFourDigits;
     uint8_t unitsColumn = 8;
     if (isFourDigits) {
       unitsColumn = 12;
-      DisplayDigits::draw(co2 / 1000, 0, 0, isBigDigits);
-      DisplayDigits::draw((co2 % 1000) / 100, 4, 0, isBigDigits);
+      if (isLayoutChanged) {
+        DisplayDigits::draw(co2 / 1000, 0, 0, isBigDigits);
+        DisplayDigits::draw((co2 % 1000) / 100, 4, 0, isBigDigits);
+      }
     } else {
-      DisplayDigits::draw(DisplayDigits::DIGIT_EMPTY, 12, 0, isBigDigits);
-      DisplayDigits::draw((co2 % 1000) / 100, 0, 0, isBigDigits);
+      if (isLayoutChanged) {
+        DisplayDigits::draw(DisplayDigits::DIGIT_EMPTY, 12, 0, isBigDigits);
+        DisplayDigits::draw((co2 % 1000) / 100, 0, 0, isBigDigits);
+        if (s_isCo2FourDigits) {
+          // значение стало трёхзначным: убираем «p», оставшуюся от четырёхзначного.
+          LCD::setCursor(LCD_VALUE_COLUMN, isBigDigits ? 3 : 1);
+          LCD::printF(" ");
+        }
+      }
     }
     DisplayDigits::draw((co2 % 100) / 10, static_cast<uint8_t>(unitsColumn - 4), 0, isBigDigits);
     DisplayDigits::draw(co2 % 10, unitsColumn, 0, isBigDigits);
     LCD::setCursor(static_cast<uint8_t>(unitsColumn + 4), isBigDigits ? 3 : 1);
     LCD::printF("p");
+    s_isCo2FourDigits = isFourDigits;
+    s_isCo2LayoutDrawn = true;
   }
 }
 

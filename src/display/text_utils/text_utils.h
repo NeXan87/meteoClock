@@ -20,4 +20,8 @@ void printPaddedNumber(int value, uint8_t width);
 /// @param row Строка.
 void clearRowRange(int startColumn, int endColumn, int row);
 
+/// Печатает двузначное число с ведущим нулём (05, 09, 42).
+/// @param value Число 0-99.
+void printTwoDigits(uint8_t value);
+
 }  // namespace DisplayTextUtils

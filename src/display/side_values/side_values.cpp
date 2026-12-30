@@ -24,22 +24,15 @@ struct DisplayState {
 
 DisplayState s_previousState;
 
-void printTwoDigits(uint8_t value) {
-  if (value < 10) {
-    LCD::printF("0");
-  }
-  LCD::printInt(value);
-}
-
 void drawDate(const RTC::CalendarDate& date) {
   LCD::setCursor(0, 2);
   if (date.year == 0) {
     LCD::printF("--.--.----");
     return;
   }
-  printTwoDigits(date.day);
+  DisplayTextUtils::printTwoDigits(date.day);
   LCD::printF(".");
-  printTwoDigits(date.month);
+  DisplayTextUtils::printTwoDigits(date.month);
   LCD::printF(".");
   LCD::printInt(date.year);
 }
@@ -250,6 +243,7 @@ void drawBig(int16_t deciTemperature, uint8_t humidity, int pressure, int co2, u
 
 void resetState() {
   s_previousState = DisplayState();
+  ValueScreens::resetState();
 }
 
 void draw(int16_t temperature, uint8_t humidity, int pressure, int co2, uint8_t rain, UI::MainDisplayMode mode,

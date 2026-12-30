@@ -2,6 +2,7 @@
 
 #include "config.h"
 #include "display/digits/digits.h"
+#include "display/text_utils/text_utils.h"
 #include "drivers/lcd/lcd.h"
 
 namespace ClockDisplay {
@@ -31,15 +32,9 @@ void draw(uint8_t hours, uint8_t minutes, UI::MainDisplayMode mode, bool isBigDi
       }
     } else {
       LCD::setCursor(LCD_PLOT_COLUMN, isBigDigits ? 3 : 0);
-      if (hours / 10 == 0) {
-        LCD::printF("0");
-      }
-      LCD::printInt(hours);
+      DisplayTextUtils::printTwoDigits(hours);
       LCD::printF(":");
-      if (minutes / 10 == 0) {
-        LCD::printF("0");
-      }
-      LCD::printInt(minutes);
+      DisplayTextUtils::printTwoDigits(minutes);
     }
   }
 
