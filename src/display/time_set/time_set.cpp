@@ -77,12 +77,7 @@ void draw(uint8_t hours, uint8_t minutes, const RTC::CalendarDate& date, Field f
   LCD::setCursor(0, 2);
   LCD::write(RUS::D);
   LCD::printF("ATA: ");
-  DisplayTextUtils::printTwoDigits(date.day);
-  LCD::printF(".");
-  DisplayTextUtils::printTwoDigits(date.month);
-  LCD::printF(".");
-  LCD::printInt(date.year / 100U);
-  DisplayTextUtils::printTwoDigits(static_cast<uint8_t>(date.year % 100U));
+  DisplayTextUtils::printDate(date.day, date.month, date.year);
   LCD::printF("    ");
 
   drawSelectedField(hours, minutes, date, field, isBlinkOn);

@@ -4,7 +4,6 @@
 #include "display/text_utils/text_utils.h"
 #include "display/value_screens/value_screens.h"
 #include "drivers/lcd/lcd.h"
-#include "utils/helpers.h"
 
 #if (CO2_SENSOR == 1)
 
@@ -92,7 +91,7 @@ void drawConfirm(bool isYes) {
   LCD::write(RUS::sft);
   LCD::printF("?");
   LCD::setCursor(0, 1);
-  Utils::drawYesNo(isYes);
+  DisplayTextUtils::drawYesNo(isYes);
 }
 
 void resetStatusCache() {

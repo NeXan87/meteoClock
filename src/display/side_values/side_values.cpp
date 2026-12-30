@@ -30,11 +30,7 @@ void drawDate(const RTC::CalendarDate& date) {
     LCD::printF("--.--.----");
     return;
   }
-  DisplayTextUtils::printTwoDigits(date.day);
-  LCD::printF(".");
-  DisplayTextUtils::printTwoDigits(date.month);
-  LCD::printF(".");
-  LCD::printInt(date.year);
+  DisplayTextUtils::printDate(date.day, date.month, date.year);
 }
 
 int roundToWholeDegrees(int16_t temperature) {

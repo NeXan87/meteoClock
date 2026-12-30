@@ -24,4 +24,14 @@ void clearRowRange(int startColumn, int endColumn, int row);
 /// @param value Число 0-99.
 void printTwoDigits(uint8_t value);
 
+/// Выводит на LCD выбранный ответ «ДА» или «НЕТ».
+/// @param isYes true для «ДА», false для «НЕТ».
+void drawYesNo(bool isYes);
+
+/// Печатает дату в формате ДД.ММ.ГГГГ.
+/// @param day День месяца.
+/// @param month Месяц.
+/// @param year Полный год (например, 2026).
+void printDate(uint8_t day, uint8_t month, uint16_t year);
+
 }  // namespace DisplayTextUtils

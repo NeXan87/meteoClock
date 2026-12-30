@@ -1,5 +1,6 @@
 #include "./text_utils.h"
 
+#include "display/rus_chars/rus_chars.h"
 #include "drivers/lcd/lcd.h"
 
 namespace DisplayTextUtils {
@@ -41,6 +42,23 @@ void printTwoDigits(uint8_t value) {
     LCD::printF("0");
   }
   LCD::printInt(value);
+}
+
+void drawYesNo(bool isYes) {
+  if (isYes) {
+    LCD::write(RUS::D);
+    LCD::printF("A");
+  } else {
+    LCD::printF("HET");
+  }
+}
+
+void printDate(uint8_t day, uint8_t month, uint16_t year) {
+  printTwoDigits(day);
+  LCD::printF(".");
+  printTwoDigits(month);
+  LCD::printF(".");
+  LCD::printInt(year);
 }
 
 }  // namespace DisplayTextUtils
