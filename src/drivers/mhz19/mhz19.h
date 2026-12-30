@@ -1,12 +1,14 @@
 #pragma once
 
+#include <stdint.h>
+
 #include "config.h"
 
 #if (CO2_SENSOR == 1)
 namespace MHZ19 {
 
 /// Статус датчика CO2.
-enum SensorStatus {
+enum SensorStatus : uint8_t {
   WARMUP,  ///< датчик прогревается, достоверных показаний нет
   OK,      ///< показания достоверны
   ERROR    ///< ошибка чтения датчика
