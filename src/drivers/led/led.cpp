@@ -13,7 +13,16 @@ void init() {
   pinMode(LED_G, OUTPUT);
   pinMode(LED_B, OUTPUT);
   pinMode(LED_COM, OUTPUT);
+  // Погасить каналы с учётом полярности: при общем аноде выключенному каналу
+  // соответствует высокий уровень.
+  setRawColor(0, 0, 0);
+#if (LED_MODE == 0)
+  // Общий катод: общий вывод притянут к земле.
   setCommon(0);
+#else
+  // Общий анод: на общий вывод подаётся питание.
+  setCommon(LED_COM_LEVEL_HIGH);
+#endif
 
 #if DEBUG
   Serial.println(F("LED::init called"));

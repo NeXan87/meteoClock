@@ -42,6 +42,7 @@
 
 #define LED_MODE              0    // 0 - общий катод, 1 - общий анод
 #define LED_COM               7    // общий вывод RGB (анод/катод в зависимости от LED_MODE)
+#define LED_COM_LEVEL_HIGH    255  // высокий уровень общего вывода (питание при общем аноде)
 #define LED_R                 9    // PWM-пин канала красного
 #define LED_G                 6    // PWM-пин канала зелёного
 #define LED_B                 5    // PWM-пин канала синего
