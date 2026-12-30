@@ -42,7 +42,7 @@ void drawScaleIndicators(bool isAutoScale) {
 
 /// Выводит текстовый блок значений справа: максимум, метку режима, текущее значение, минимум.
 void drawValues(const PlotData::PlotDataView& plotData, const char* label1, const char* label2, int min_value,
-                       int max_value) {
+                int max_value) {
   const int16_t lastValue = PlotData::getPlotValue(plotData, PLOT_SAMPLES - 1);
   LCD::setCursor(LCD_VALUE_COLUMN, 0);
   LCD::printInt(max_value);
@@ -131,8 +131,8 @@ void drawPlotInfo(int min_val, int max_val, const PlotData::PlotDataView& plotDa
 }
 
 /// Отображает график: шапка со шкалой и значениями, затем столбики.
-void drawPlot(int min_val, int max_val, const PlotData::PlotDataView& plotData, const char* label1,
-              const char* label2, uint8_t scaleIndex, uint16_t maxOnData) {
+void drawPlot(int min_val, int max_val, const PlotData::PlotDataView& plotData, const char* label1, const char* label2,
+              uint8_t scaleIndex, uint16_t maxOnData) {
   int32_t scaleMin = 0;
   int32_t scaleMax = 0;
   drawPlotInfo(min_val, max_val, plotData, label1, label2, scaleIndex, maxOnData, scaleMin, scaleMax);
@@ -178,10 +178,6 @@ void redrawPlotDisplay(UI::Mode mode, uint16_t maxOnData) {
   case UI::Mode::GraphPressDay:
     plotData = PlotData::getPlotData(PlotData::PlotSeries::PRESS_DAY);
     drawPlot(PRESS_MIN, PRESS_MAX, plotData, "p ", "da", scaleIndex, maxOnData);
-    break;
-  case UI::Mode::GraphRainDay:
-    plotData = PlotData::getPlotData(PlotData::PlotSeries::RAIN_DAY);
-    drawPlot(RAIN_MIN, RAIN_MAX, plotData, "r%", "da", scaleIndex, maxOnData);
     break;
   default:
     break;

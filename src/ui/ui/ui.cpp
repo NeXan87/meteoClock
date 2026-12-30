@@ -146,12 +146,12 @@ void update() {
   if (event == Button::Event::SINGLE && mode == Mode::Clock) {
     DisplayMode::cycleMainDisplayMode();
     isChanged = true;
-  } else if ((event == Button::Event::SINGLE && mode > Mode::Clock && mode <= Mode::GraphRainDay) ||
+  } else if ((event == Button::Event::SINGLE && mode > Mode::Clock && mode <= Mode::GraphPressDay) ||
              (event == Button::Event::DOUBLE && mode == Mode::Clock)) {
     isChanged = true;
     while (true) {
       mode = static_cast<Mode>(static_cast<uint8_t>(mode) + 1U);
-      if (mode > Mode::GraphRainDay) {
+      if (mode > Mode::GraphPressDay) {
         mode = Mode::Clock;
       }
 #if (CO2_SENSOR == 0)
@@ -189,7 +189,7 @@ void update() {
       TimeSet::getValues(hours, minutes, date, field);
       const TimeSetDisplay::Field displayField = getTimeSetDisplayField(field);
       TimeSetDisplay::draw(hours, minutes, date, displayField, timeSetBlinkState);
-    } else if (mode <= Mode::GraphRainDay) {
+    } else if (mode <= Mode::GraphPressDay) {
       PlotDisplay::redrawPlotDisplay(mode, SettingsState::getMaxOnData());
     } else if (mode == Mode::Co2Calibration) {
 #if (CO2_SENSOR == 1)

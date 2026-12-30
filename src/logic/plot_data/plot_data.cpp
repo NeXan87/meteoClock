@@ -7,7 +7,6 @@
 #include "config.h"
 #include "drivers/bme280/bme280.h"
 #include "drivers/mhz19/mhz19.h"
-#include "logic/rain_forecast/rain_forecast.h"
 
 namespace PlotData {
 
@@ -19,7 +18,6 @@ static int16_t s_pressHour[PLOT_SAMPLES];
 static int16_t s_pressDay[PLOT_SAMPLES];
 static int16_t s_co2Hour[PLOT_SAMPLES];
 static int16_t s_co2Day[PLOT_SAMPLES];
-static uint8_t s_rainDay[PLOT_SAMPLES];
 
 static unsigned long s_hourPlotTimer;
 static unsigned long s_dayPlotTimer;
@@ -44,7 +42,6 @@ void init() {
   memset(s_pressDay, 0, sizeof(s_pressDay));
   memset(s_co2Hour, 0, sizeof(s_co2Hour));
   memset(s_co2Day, 0, sizeof(s_co2Day));
-  memset(s_rainDay, 0, sizeof(s_rainDay));
 }
 
 void update() {
@@ -98,15 +95,6 @@ void update() {
     s_humDay[PLOT_SAMPLES - 1] = static_cast<uint8_t>(averageHumidity);
     s_pressDay[PLOT_SAMPLES - 1] = static_cast<int16_t>(averagePressure);
     s_co2Day[PLOT_SAMPLES - 1] = static_cast<int16_t>(averageCO2);
-
-    // Прогноз осадков не имеет почасового ряда: в суточный график пишется текущее значение.
-    for (byte i = 0; i < PLOT_SAMPLES - 1; i++) {
-      s_rainDay[i] = s_rainDay[i + 1];
-    }
-    if (RainForecast::isForecastReady()) {
-      const int rainForecast = RainForecast::getRainForecast();
-      s_rainDay[PLOT_SAMPLES - 1] = static_cast<uint8_t>(rainForecast);
-    }
   }
 }
 
@@ -128,8 +116,6 @@ PlotDataView getPlotData(PlotSeries series) {
     return {s_co2Hour, PlotValueType::INT16};
   case PlotSeries::CO2_DAY:
     return {s_co2Day, PlotValueType::INT16};
-  case PlotSeries::RAIN_DAY:
-    return {s_rainDay, PlotValueType::UINT8};
   default:
     return {nullptr, PlotValueType::INT16};
   }

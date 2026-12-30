@@ -167,7 +167,7 @@ static void cycleMenuItem(const bool isForward) {
 #if (CO2_SENSOR == 0)
   // Без датчика CO2 пункт калибровки пропускается.
   if (s_menuItem == UI::MenuMode::Co2Calibration) {
-    s_menuItem = isForward ? UI::MenuMode::ResetSettings : UI::MenuMode::GraphRainDay;
+    s_menuItem = isForward ? UI::MenuMode::ResetSettings : UI::MenuMode::GraphPressDay;
   }
 #endif
 }
@@ -219,7 +219,7 @@ static bool handleDirectionEvent(const Button::Event event, const UI::Mode mode)
 /// Обрабатывает двойной клик: масштаб графика или смена основного экрана часов.
 /// @return true, если состояние изменилось.
 static bool handleDoubleEvent(const UI::Mode mode) {
-  const bool isGraphMode = mode > UI::Mode::Clock && mode <= UI::Mode::GraphRainDay;
+  const bool isGraphMode = mode > UI::Mode::Clock && mode <= UI::Mode::GraphPressDay;
   if (isGraphMode) {
     SettingsState::toggleGraphScale(static_cast<uint8_t>(mode) - static_cast<uint8_t>(UI::Mode::GraphCO2Hour));
     return true;
@@ -265,7 +265,7 @@ void returnToCurrentMenuItem(UI::Mode& mode) {
 /// Обрабатывает выбор пункта меню по удержанию: переход на экран настроек или выход.
 static void handleMenuEnter(UI::Mode& mode) {
   const bool isLeaveItem = s_menuItem == UI::MenuMode::Exit || s_menuItem == UI::MenuMode::Save;
-  const bool isGraphItem = s_menuItem >= UI::MenuMode::GraphCO2Hour && s_menuItem <= UI::MenuMode::GraphRainDay;
+  const bool isGraphItem = s_menuItem >= UI::MenuMode::GraphCO2Hour && s_menuItem <= UI::MenuMode::GraphPressDay;
   if (s_menuItem == UI::MenuMode::TimeDate) {
     TimeSet::startTimeSet();
     mode = UI::Mode::TimeSet;

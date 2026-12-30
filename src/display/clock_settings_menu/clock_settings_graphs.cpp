@@ -14,7 +14,7 @@ UI::MenuMode getGraphItemByIndex(uint8_t graphIndex) {
 
 /// true, если пункт меню относится к графикам измерений.
 bool isGraphMenuMode(UI::MenuMode menuItem) {
-  return menuItem >= UI::MenuMode::GraphCO2Hour && menuItem <= UI::MenuMode::GraphRainDay;
+  return menuItem >= UI::MenuMode::GraphCO2Hour && menuItem <= UI::MenuMode::GraphPressDay;
 }
 
 /// «ЧАС»
@@ -59,8 +59,6 @@ void drawGraphName(UI::MenuMode graphItem) {
     LCD::printF("TEM");
     LCD::write(RUS::P);
     LCD::printF(".");
-  } else if (graphItem == UI::MenuMode::GraphRainDay) {
-    drawRainName();
   } else {
     LCD::write(RUS::D);
     LCD::printF("AB");
@@ -69,9 +67,9 @@ void drawGraphName(UI::MenuMode graphItem) {
   }
 }
 
-/// true, если пункт маски относится к часовому графику (чётные индексы до осадков).
+/// true, если индекс маски относится к часовому графику (чётные индексы).
 bool isHourGraphIndex(uint8_t graphIndex) {
-  return graphIndex < static_cast<uint8_t>(UI::MenuMode::GraphRainDay) && (graphIndex & 1U) == 0U;
+  return (graphIndex & 1U) == 0U;
 }
 
 /// Период графика: «ЧАС» или «ДЕНЬ».
@@ -95,13 +93,12 @@ void drawVisibilityLabel(uint16_t visibleData, uint8_t graphIndex) {
   }
 }
 
-/// Единица измерения графика: «CO2,ppm», «ВЛ,%», «t,°C», «p,mmPT», «ОСАДКИ,%».
+/// Единица измерения графика: «CO2,ppm», «ВЛ,%», «t,°C», «p,mmPT».
 void drawGraphUnit(UI::MenuMode graphItem) {
   const bool isCo2Graph = graphItem >= UI::MenuMode::GraphCO2Hour && graphItem <= UI::MenuMode::GraphCO2Day;
   const bool isHumGraph = graphItem >= UI::MenuMode::GraphHumHour && graphItem <= UI::MenuMode::GraphHumDay;
   const bool isTempGraph = graphItem >= UI::MenuMode::GraphTempHour && graphItem <= UI::MenuMode::GraphTempDay;
   const bool isPressGraph = graphItem >= UI::MenuMode::GraphPressHour && graphItem <= UI::MenuMode::GraphPressDay;
-  const bool isRainGraph = graphItem == UI::MenuMode::GraphRainDay;
   if (isCo2Graph) {
     LCD::printF("CO2,ppm");
   }
@@ -117,10 +114,6 @@ void drawGraphUnit(UI::MenuMode graphItem) {
   }
   if (isPressGraph) {
     LCD::printF("p,mmPT ");
-  }
-  if (isRainGraph) {
-    drawRainName();
-    LCD::printF(",%");
   }
 }
 
