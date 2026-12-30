@@ -22,6 +22,15 @@ static LEDController::LEDBindMode s_ledItem = LEDController::LEDBindMode::CO2;  
 static uint8_t s_graphVisibilityIndex = 0;
 static unsigned long s_lastEventMs = 0;
 
+/// Снимок настроек на момент входа в экран редактирования: для проверки «были ли изменения».
+static struct {
+  uint8_t brightness;
+  uint16_t brightThreshold;
+  int8_t tempOffset;
+  int altitude;
+  uint16_t visibleData;
+} s_entrySnapshot;
+
 static bool isNightBrightnessItem() {
   return s_menuItem == UI::MenuMode::LedBrightNight || s_menuItem == UI::MenuMode::LcdBrightNight;
 }
@@ -213,10 +222,31 @@ static bool handleDoubleEvent(const UI::Mode mode) {
   return false;
 }
 
-/// Возвращает из экрана настроек в меню на пункт СОХРАНИТЬ.
-static void leaveToSaveItem(UI::Mode& mode) {
+/// Запоминает настройки на момент входа в экран редактирования.
+static void captureEntrySnapshot() {
+  s_entrySnapshot.brightness = getBrightnessValue();
+  s_entrySnapshot.brightThreshold = SettingsState::getBrightThresholdDraft();
+  s_entrySnapshot.tempOffset = SettingsState::getTempOffsetDraft();
+  s_entrySnapshot.altitude = SettingsState::getAltitudeDraft();
+  s_entrySnapshot.visibleData = SettingsState::getVisibleData();
+}
+
+/// @return true, если с момента входа в экран редактирования значения не менялись.
+static bool isDraftUnchanged() {
+  return s_entrySnapshot.brightness == getBrightnessValue() &&
+         s_entrySnapshot.brightThreshold == SettingsState::getBrightThresholdDraft() &&
+         s_entrySnapshot.tempOffset == SettingsState::getTempOffsetDraft() &&
+         s_entrySnapshot.altitude == SettingsState::getAltitudeDraft() &&
+         s_entrySnapshot.visibleData == SettingsState::getVisibleData();
+}
+
+/// Возвращает из экрана настроек в меню: при изменениях — на пункт СОХРАНИТЬ,
+/// без изменений — на текущий пункт меню.
+static void leaveToMenu(UI::Mode& mode) {
   mode = UI::Mode::Menu;
-  s_menuItem = UI::MenuMode::Save;
+  if (!isDraftUnchanged()) {
+    s_menuItem = UI::MenuMode::Save;
+  }
 }
 
 void returnToCurrentMenuItem(UI::Mode& mode) {
@@ -284,6 +314,7 @@ static void handleMenuEnter(UI::Mode& mode) {
   if (s_menuItem == UI::MenuMode::Exit) {
     s_menuItem = UI::MenuMode::LedBrightDay;
   }
+  captureEntrySnapshot();
 }
 
 /// Обрабатывает удержание: возврат из экрана настроек в меню или выбор пункта меню.
@@ -299,15 +330,15 @@ static bool handleHoldEvent(UI::Mode& mode) {
   case UI::Mode::BrightThreshold:
   case UI::Mode::TemperatureOffset:
   case UI::Mode::Altitude:
-    leaveToSaveItem(mode);
+    leaveToMenu(mode);
     break;
   case UI::Mode::GraphVisibility:
     mode = UI::Mode::Menu;
     break;
   case UI::Mode::ResetSettings:
     if (SettingsState::isResetToDefaultsConfirmed()) {
-      // «ДА» — в меню на пункт СОХРАНИТЬ; сброс произойдёт при сохранении.
-      leaveToSaveItem(mode);
+      // «ДА» — в меню; сброс произойдёт при сохранении.
+      leaveToMenu(mode);
     } else {
       // «НЕТ» — назад в меню на пункт «СБРОС НАСТРОЕК».
       returnToCurrentMenuItem(mode);
