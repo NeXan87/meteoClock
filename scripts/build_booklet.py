@@ -70,7 +70,7 @@ def build_booklet():
     if not os.path.exists(DOCX_PATH):
         raise SystemExit(f"Нет {DOCX_PATH} — сначала запустите python scripts/build_manual.py")
 
-    tmp_pdf = os.path.join(tempfile.gettempdir(), "simple_clock_mod_manual_tmp.pdf")
+    tmp_pdf = os.path.join(tempfile.gettempdir(), "meteoclock_manual_tmp.pdf")
     docx_to_pdf(DOCX_PATH, tmp_pdf)
     try:
         reader = PdfReader(tmp_pdf)
@@ -95,7 +95,7 @@ def build_booklet():
 
         writer.add_metadata({
             "/Title": "Руководство по эксплуатации — брошюра A4 → A5",
-            "/Creator": "simple_clock_mod scripts/build_booklet.py",
+            "/Creator": "meteoClock scripts/build_booklet.py",
         })
         with open(BOOKLET_PATH, "wb") as f:
             writer.write(f)
